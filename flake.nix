@@ -26,11 +26,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    helix = {
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-      url = "github:Guekka/helix/copilot"; ## fork with copilot support
-    };
-
     niri = {
       url = "github:epireyn/niri-flake";
       inputs.nixpkgs.follows = "nixpkgs";
