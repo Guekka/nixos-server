@@ -4,36 +4,12 @@
   inputs,
   pkgs,
   ...
-}: let
-  copilot = pkgs.writeShellScriptBin "copilot" ''
-    exec ${pkgs.nodejs}/bin/node ${pkgs.unstable.vimPlugins.copilot-vim}/copilot-language-server/dist/language-server.js "''$@"
-  '';
-  helix-copilot = pkgs.symlinkJoin {
-    name = "helix";
-    paths = [
-      inputs.helix.packages.${pkgs.stdenv.hostPlatform.system}.helix
-    ];
-    buildInputs = [pkgs.makeWrapper];
-    runtimeInputs = [
-      copilot
-    ];
-    postBuild = ''
-      wrapProgram $out/bin/hx --add-flags "-a" --prefix PATH : ${lib.makeBinPath [copilot]}
-    '';
-  };
-  helix-single = pkgs.writeShellApplication {
-    name = "hxs";
-    text = ''
-      exec ${pkgs.helix-latest}/bin/hx "''$@"
-    '';
-  };
-in {
+}: {
   stylix.targets.helix.enable = false;
 
-  home.packages = [helix-single];
   programs.helix = {
     enable = true;
-    package = helix-copilot;
+    package = pkgs.unstable.helix;
     defaultEditor = true;
     settings = {
       theme = "solarized_${config.stylix.polarity}";
@@ -83,13 +59,7 @@ in {
       };
 
       keys = {
-        insert = {
-          "C-w" = "copilot_apply_completion";
-          "C-e" = "copilot_show_completion";
-        };
-
         normal = {
-          "C-e" = "copilot_toggle_auto_render";
           "=" = ":format"; # = is range-selection by default
           "C-y" = [
             ":sh rm -f /tmp/unique-file"
