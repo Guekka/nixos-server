@@ -3,7 +3,7 @@
 in {
   home = {
     packages = [
-      pkgs.vesktop
+      pkgs.equibop
     ];
 
     # for some reason, this doesn't appear to work, but it should:
