@@ -18,6 +18,7 @@
     ../common/optional/printer.nix
     ../common/optional/shutdown-schedule.nix
     ../common/optional/steam.nix
+    ../common/optional/wireless.nix
     ./hardware-configuration.nix
   ];
 
