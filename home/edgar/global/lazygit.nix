@@ -6,12 +6,10 @@
   programs.lazygit = {
     enable = true;
     settings = {
-      git = {
-        pagers = [
-          {pager = "${lib.getExe pkgs.delta} --paging=never";}
-        ];
-        overrideGpg = true;
-      };
+      git.diffRenderers = [
+        {command = "${lib.getExe pkgs.delta} --paging=never";}
+      ];
+      overrideGpg = true;
     };
   };
 
