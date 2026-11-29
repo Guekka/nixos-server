@@ -7,7 +7,7 @@
 in {
   services.nextcloud = {
     enable = true;
-    package = pkgs.nextcloud32;
+    package = pkgs.nextcloud35;
 
     hostName = "nc.bizel.fr";
     home = appDir;
@@ -15,7 +15,7 @@ in {
     https = true;
 
     extraAppsEnable = true;
-    extraApps = with pkgs.nextcloud32Packages.apps; {
+    extraApps = with pkgs.nextcloud35Packages.apps; {
       inherit bookmarks calendar contacts cospend deck forms polls tasks;
     };
 
