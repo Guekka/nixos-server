@@ -5,6 +5,7 @@
     directories = [
       # Root dirs
       "Documents"
+      "Music"
       "nixos"
 
       # Hidden root dirs (ever heard of XDG?)
@@ -44,6 +45,7 @@
       ".cache/mesa_shader_cache_db"
       ".cache/nix"
       ".cache/nix-index"
+      ".cache/radv_builtin_shaders"
       ".cache/uv"
 
       # local/share
