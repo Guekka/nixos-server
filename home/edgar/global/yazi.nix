@@ -26,23 +26,17 @@
     enableFishIntegration = true;
 
     plugins = {
-      augment-command = "${inputs.yazi-augment-command}";
       chmod = "${inputs.yazi-plugins}/chmod.yazi";
       compress = "${inputs.yazi-compress}";
       git = "${inputs.yazi-plugins}/git.yazi";
       hexyl = "${inputs.yazi-hexyl}";
       toggle-pane = "${inputs.yazi-plugins}/toggle-pane.yazi";
       mount = "${inputs.yazi-plugins}/mount.yazi";
+      smart-paste = "${inputs.yazi-plugins}/smart-paste.yazi";
       what-size = "${inputs.yazi-what-size}";
     };
 
     initLua = ''
-      -- Custom configuration for augment-command
-      require("augment-command"):setup({
-        smart_paste = true,
-        smart_tab_create = true,
-      })
-
       -- Makes yazi update the zoxide database on navigation
       require("zoxide"):setup
       {
@@ -54,13 +48,8 @@
       mgr.prepend_keymap = [
         {
           on = "p";
-          run = "plugin augment-command -- paste";
+          run = "plugin smart-paste";
           desc = "Smart paste yanked files";
-        }
-        {
-          on = "t";
-          run = "plugin augment-command -- tab_create --current";
-          desc = "Create a new tab with smart directory";
         }
         {
           on = ["c" "a"];
@@ -121,14 +110,16 @@
   # not yet integrated in HM
   xdg.configFile."yazi/vfs.toml".source = (pkgs.formats.toml {}).generate "yazi-vfs" {
     sftp = let
-      mkSftp = host: {
-        inherit host;
+      mkSftp = host: user: {
+        inherit host user;
+        kind = "sftp";
         port = 22;
-        user = "edgar";
       };
+      mkEdgarSftp = host: mkSftp host "edgar";
     in {
-      horus = mkSftp "horus";
-      pluto = mkSftp "pluto";
+      horus = mkEdgarSftp "horus";
+      pluto = mkEdgarSftp "pluto";
+      domino = mkSftp "domino.zdimension.fr" "guekka";
     };
   };
 }
