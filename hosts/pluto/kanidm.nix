@@ -52,6 +52,9 @@ in {
       # Add Kanidm Admin users to this group to allow OIDC access to Immich.
       groups.immich_users.overwriteMembers = false;
 
+      # Membership grants access to apps protected by the shared Nginx OIDC proxy.
+      groups.web_app_users.overwriteMembers = false;
+
       systems.oauth2.immich = {
         displayName = "Immich";
         originLanding = "https://immich.bizel.fr";
@@ -62,6 +65,14 @@ in {
         ];
         basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
         scopeMaps.immich_users = ["email" "openid" "profile"];
+      };
+
+      systems.oauth2.netdata = {
+        displayName = "Netdata";
+        originLanding = "https://netdata.bizel.fr";
+        originUrl = ["https://netdata.bizel.fr/oauth2/callback"];
+        basicSecretFile = config.sops.secrets.kanidm-netdata-oauth-client-secret.path;
+        scopeMaps.web_app_users = ["email" "groups_name" "openid" "profile"];
       };
     };
   };

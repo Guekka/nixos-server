@@ -30,6 +30,10 @@ creation_rules:
     key_groups:
     - age:
       - *pluto
+  - path_regex: hosts/pluto/oauth2-proxy-secrets.yaml$
+    key_groups:
+    - age:
+      - *pluto
   - path_regex: hosts/common/secrets.yaml$
     key_groups:
     - age:
