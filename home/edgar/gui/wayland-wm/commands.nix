@@ -8,9 +8,7 @@
   brightnessctl = lib.getExe pkgs.brightnessctl;
   ddcutil = lib.getExe pkgs.ddcutil;
   wpctl = lib.getExe' pkgs.wireplumber "wpctl";
-  cliphist = lib.getExe pkgs.cliphist;
   rofiExe = lib.getExe config.programs.rofi.finalPackage;
-  wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
   darkmanExe = lib.getExe config.services.darkman.package;
   hyprlockExe = lib.getExe config.programs.hyprlock.package;
   playerctlExe = lib.getExe config.services.playerctld.package;
@@ -20,7 +18,7 @@ in {
   terminal = config.home.sessionVariables.TERMINAL;
   browser = lib.getExe pkgs.firefox;
   albertToggle = ''echo -n '["toggle"]' | ${socat} - ~/.cache/albert/ipc_socket'';
-  clipboardHistory = "${cliphist} list | ${rofiExe} -dmenu | ${cliphist} decode | ${wlCopy}";
+  clipboardHistory = "${rofiExe} -theme-str 'element-icon { size: 128px; } listview { lines: 5; }' -show clipboard";
   darkmanToggle = "${darkmanExe} toggle";
   lock = hyprlockExe;
   rofi = rofiExe;

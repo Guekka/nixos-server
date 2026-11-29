@@ -8,7 +8,7 @@
 
   cliphist-rofi-img = pkgs.writeShellScript "cliphist-rofi-img" ''
     tmp_dir="/tmp/cliphist"
-    rm -rf "$tmp_dir"
+    # Keep decoded previews in /tmp so repeat launches can reuse them.
 
     if [[ -n "$1" ]]; then
         cliphist decode <<<"$1" | wl-copy
@@ -20,8 +20,10 @@
     read -r -d \'\' prog <<EOF
     /^[0-9]+\s<meta http-equiv=/ { next }
     match(\$0, /^([0-9]+)\s(\[\[\s)?binary.*(jpg|jpeg|png|bmp)/, grp) {
-        system("echo " grp[1] "\\\\\t | cliphist decode >$tmp_dir/"grp[1]"."grp[3])
-        print \$0"\0icon\x1f$tmp_dir/"grp[1]"."grp[3]
+        path = "$tmp_dir/"grp[1]"."grp[3]
+        if (system("test -s " path) != 0)
+            system("echo " grp[1] "\\\\\t | cliphist decode >" path)
+        print \$0"\0icon\x1f"path
         next
     }
     1
@@ -47,8 +49,27 @@ in {
       display-ssh = "🔑 SSH";
       display-ollama = "🧠 Ollama";
       display-vscode-recent = "📂 VSCode Recent";
-      display-clipboard = "Clipboard";
+      display-clipboard = "󰅍 Clipboard";
       dpi = 1;
+    };
+    theme = let
+      inherit (config.lib.formats.rasi) mkLiteral;
+    in {
+      window = {
+        width = mkLiteral "52%";
+        border = 1;
+        border-radius = mkLiteral "14px";
+        padding = mkLiteral "12px";
+      };
+      listview = {
+        lines = 9;
+        columns = 1;
+        spacing = mkLiteral "6px";
+      };
+      element = {
+        padding = mkLiteral "8px";
+        border-radius = mkLiteral "8px";
+      };
     };
   };
 }

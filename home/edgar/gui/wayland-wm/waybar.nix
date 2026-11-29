@@ -62,11 +62,7 @@ in {
         margin = "6";
         position = "top";
         modules-left =
-          [
-            "custom/currentplayer"
-            "custom/player"
-          ]
-          ++ (lib.optionals config.wayland.windowManager.sway.enable [
+          (lib.optionals config.wayland.windowManager.sway.enable [
             "sway/workspaces"
             "sway/mode"
           ])
@@ -79,6 +75,8 @@ in {
             "niri/window"
           ])
           ++ [
+            "custom/currentplayer"
+            "custom/player"
             "custom/events"
           ];
         modules-center = [
@@ -97,7 +95,7 @@ in {
           # TODO: check if the following modules are useful to me
           # "custom/tailscale-ping"
           # "custom/gamemode"
-          "custom/notifications"
+          "custom/notification"
           "battery"
           "tray"
           "privacy"
@@ -435,5 +433,105 @@ in {
         };
       };
     };
+    style = lib.mkAfter ''
+      window#waybar {
+        background: transparent;
+        color: @base05;
+      }
+
+      window#waybar * {
+        font-size: 11pt;
+      }
+
+      .modules-left,
+      .modules-center,
+      .modules-right {
+        background: @base00;
+        border: 1px solid @base02;
+        border-radius: 14px;
+        padding: 0 6px;
+      }
+
+      .modules-left { margin-right: 5px; }
+      .modules-center { margin: 0 5px; }
+      .modules-right { margin-left: 5px; }
+
+      #workspaces button,
+      #niri-workspaces button {
+        min-width: 24px;
+        margin: 3px 1px;
+        padding: 0 7px;
+        color: @base04;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        box-shadow: none;
+      }
+
+      #workspaces button:hover,
+      #niri-workspaces button:hover {
+        background: @base02;
+      }
+
+      #workspaces button.active,
+      #workspaces button.focused,
+      #niri-workspaces button.active,
+      #niri-workspaces button.focused {
+        color: @base00;
+        background: @base0D;
+        border: 0;
+      }
+
+      #workspaces button.urgent,
+      #niri-workspaces button.urgent {
+        color: @base00;
+        background: @base08;
+      }
+
+      #window,
+      #niri-window {
+        color: @base04;
+        padding: 0 10px;
+      }
+
+      #cpu,
+      #custom-gpu,
+      #memory,
+      #pulseaudio,
+      #network,
+      #battery,
+      #custom-notification,
+      #tray,
+      #privacy,
+      #idle_inhibitor,
+      #custom-currentplayer,
+      #custom-player,
+      #custom-events {
+        padding: 0 6px;
+      }
+
+      #clock {
+        color: @base05;
+        background: @base01;
+        border-radius: 9px;
+        padding: 0 12px;
+        font-weight: bold;
+      }
+
+      #custom-events,
+      #custom-notification,
+      #idle_inhibitor.activated {
+        color: @base0D;
+      }
+
+      #battery.warning { color: @base09; }
+      #battery.critical { color: @base08; }
+      #battery.charging { color: @base0B; }
+
+      tooltip {
+        border: 1px solid @base03;
+        border-radius: 10px;
+      }
+    '';
   };
 }
