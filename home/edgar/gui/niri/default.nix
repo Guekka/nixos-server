@@ -76,6 +76,7 @@ in {
   ];
 
   programs.niri.package = pkgs.unstable.niri;
+  systemd.user.services.niri.Service.ExecStart = lib.mkForce "${lib.getExe config.programs.niri.package} --session";
   programs.niri.settings = {
     input = {
       keyboard = {
