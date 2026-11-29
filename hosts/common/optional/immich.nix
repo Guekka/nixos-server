@@ -26,6 +26,8 @@
       # Never unload models, it uses less than 1GB of RAM and is much more pleasant to use when searching
       MACHINE_LEARNING_MODEL_TTL = "0";
       MACHINE_LEARNING_MODEL_TTL_POLL_S = "0";
+
+      MACHINE_LEARNING_MODEL_REVISION = "v2";
     };
   };
 
