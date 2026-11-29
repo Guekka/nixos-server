@@ -77,6 +77,7 @@ with config.lib.stylix.colors; let
 in {
   imports = [
     inputs.niri.homeModules.stylix
+    ./albert.nix
     ../wayland-wm
     ./tty-init.nix
     ./ydotool.nix
