@@ -5,16 +5,13 @@
 }:
 with config.lib.stylix.colors; let
   background = "#" + base00;
-  # altBackground = "#" + base01;
-  selBackground = "#" + base03;
+  cardBackground = "#" + base01;
+  selBackground = "#" + base02;
   text = "#" + base05;
-  # altText = "#" + base04;
-  # warning = "#" + base0A;
-  urgent = "#" + base09;
-  # error = "#" + base08;
-  # focused = "#" + base0A;
-  # unfocused = "#" + base03;
-  boarder = "#" + base0D;
+  disabledText = "#" + base04;
+  urgent = "#" + base08;
+  border = "#" + base03;
+  accent = "#" + base0D;
 in {
   services.swaync = {
     enable = true;
@@ -25,13 +22,13 @@ in {
       "control-center-layer" = "top";
       "layer-shell" = true;
       "cssPriority" = "application";
-      "control-center-margin-top" = 0;
-      "control-center-margin-bottom" = 0;
-      "control-center-margin-right" = 0;
-      "control-center-margin-left" = 0;
+      "control-center-margin-top" = 10;
+      "control-center-margin-bottom" = 10;
+      "control-center-margin-right" = 10;
+      "control-center-margin-left" = 10;
       "notification-2fa-action" = true;
       "notification-inline-replies" = true;
-      "notification-icon-size" = 64;
+      "notification-icon-size" = 48;
       "notification-body-image-height" = 100;
       "notification-body-image-width" = 200;
       "timeout" = 10;
@@ -39,9 +36,9 @@ in {
       "timeout-critical" = 0;
       "fit-to-screen" = true;
       "relative-timestamps" = true;
-      "control-center-width" = 500;
-      "control-center-height" = 600;
-      "notification-window-width" = 500;
+      "control-center-width" = 440;
+      "control-center-height" = 620;
+      "notification-window-width" = 420;
       "keyboard-shortcuts" = true;
       "image-visibility" = "when-available";
       "transition-time" = 200;
@@ -73,7 +70,7 @@ in {
           "clear-all-button" = true;
         };
         "title" = {
-          "text" = "";
+          "text" = "Notifications";
           "clear-all-button" = true;
           "button-text" = "󰆴 Clear All";
         };
@@ -111,23 +108,24 @@ in {
       };
     };
     style = ''
-      @define-color ${background};
-
-      @define-color noti-border-color ${boarder};
-      @define-color noti-bg ${background};
+      @define-color noti-border-color ${border};
+      @define-color noti-bg ${cardBackground};
       @define-color noti-bg-darker ${background};
       @define-color noti-bg-hover ${selBackground};
       @define-color noti-bg-focus ${selBackground};
-      @define-color noti-close-bg  ${background};
-      @define-color noti-close-bg-hover  ${background};
+      @define-color noti-bg-alt ${selBackground};
+      @define-color noti-close-bg ${cardBackground};
+      @define-color noti-close-bg-hover ${selBackground};
+      @define-color noti-accent ${accent};
 
       @define-color text-color ${text};
-      @define-color text-color-disabled ${text};
+      @define-color text-color-disabled ${disabledText};
 
       @define-color bg-selected ${selBackground};
 
       .notification-row {
         outline: none;
+        background: transparent;
       }
 
       .notification-row:focus,
@@ -136,9 +134,9 @@ in {
       }
 
       .notification {
+        background: @noti-bg;
         border-radius: 12px;
         margin: 6px 12px;
-
         padding: 0;
       }
 
@@ -163,7 +161,7 @@ in {
       }
 
       .notification-content {
-        background: transparent;
+        background: @noti-bg;
         padding: 6px;
         border-radius: 12px;
       }
@@ -293,15 +291,19 @@ in {
       }
 
       .control-center {
-        background: transparent;
+        background: @noti-bg-darker;
+        border: 1px solid @noti-border-color;
+        border-radius: 16px;
+        padding: 8px;
       }
 
       .control-center-list {
-        background: transparent;
+        background: @noti-bg-darker;
       }
 
       .control-center-list-placeholder {
-        opacity: 0.5;
+        opacity: 1;
+        color: @text-color-disabled;
       }
 
       .floating-notifications {
@@ -319,6 +321,8 @@ in {
       .widget-title {
         margin: 8px;
         font-size: 1.5rem;
+        font-weight: bold;
+        color: @noti-accent;
       }
       .widget-title > button {
         font-size: initial;
