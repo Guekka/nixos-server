@@ -55,6 +55,10 @@ in {
       # Membership grants access to apps protected by the shared Nginx OIDC proxy.
       groups.web_app_users.overwriteMembers = false;
 
+      # Add members here to grant access to the corresponding application.
+      groups.grist_users.overwriteMembers = false;
+      groups.karakeep_users.overwriteMembers = false;
+
       systems.oauth2.immich = {
         displayName = "Immich";
         originLanding = "https://immich.bizel.fr";
@@ -67,12 +71,25 @@ in {
         scopeMaps.immich_users = ["email" "openid" "profile"];
       };
 
+      systems.oauth2.karakeep = {
+        displayName = "Karakeep";
+        originLanding = "https://bookmarks.bizel.fr";
+        originUrl = ["https://bookmarks.bizel.fr/api/auth/callback/custom"];
+        # Karakeep supports public OIDC clients with PKCE, so it does not need a client secret.
+        public = true;
+        scopeMaps.karakeep_users = ["email" "openid" "profile"];
+      };
+
       systems.oauth2.netdata = {
         displayName = "Netdata";
         originLanding = "https://netdata.bizel.fr";
         originUrl = ["https://netdata.bizel.fr/oauth2/callback"];
         basicSecretFile = config.sops.secrets.kanidm-netdata-oauth-client-secret.path;
-        scopeMaps.web_app_users = ["email" "groups_name" "openid" "profile"];
+        scopeMaps = {
+          web_app_users = ["email" "groups_name" "openid" "profile"];
+          grist_users = ["email" "groups_name" "openid" "profile"];
+          karakeep_users = ["email" "groups_name" "openid" "profile"];
+        };
       };
     };
   };

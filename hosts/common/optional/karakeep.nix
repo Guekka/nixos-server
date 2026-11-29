@@ -14,8 +14,14 @@ in {
       PORT = builtins.toString port;
       DATA_DIR = dataDir;
       NEXTAUTH_URL = "https://${domain}";
-      DISABLE_SIGNUPS = "true";
+      # Enable OIDC onboarding. Nginx restricts access to the Kanidm group first.
+      DISABLE_SIGNUPS = "false";
       DISABLE_NEW_RELEASE_CHECK = "true";
+      OAUTH_WELLKNOWN_URL = "https://auth.bizel.fr/oauth2/openid/karakeep/.well-known/openid-configuration";
+      OAUTH_CLIENT_ID = "karakeep";
+      OAUTH_PROVIDER_NAME = "Kanidm";
+      # Existing users are linked by matching their email in trusted Kanidm.
+      OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING = "true";
     };
     environmentFile = config.sops.secrets.karakeep-env.path;
   };

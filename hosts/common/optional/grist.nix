@@ -14,6 +14,8 @@ in {
     environment = {
       TZ = config.time.timeZone;
       APP_ROOT_URL = "https://${domain}";
+      # The shared OAuth2-proxy overwrites this header after authenticating the request.
+      GRIST_FORWARD_AUTH_HEADER = "X-Email";
     };
   };
 
