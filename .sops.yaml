@@ -26,6 +26,10 @@ creation_rules:
     - age:
       - *pluto
       - *admin
+  - path_regex: hosts/pluto/kanidm-secrets.yaml$
+    key_groups:
+    - age:
+      - *pluto
   - path_regex: hosts/common/secrets.yaml$
     key_groups:
     - age:

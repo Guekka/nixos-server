@@ -27,6 +27,7 @@
     ../common/optional/trilium.nix
     ../common/optional/yamtrack.nix
 
+    ./kanidm.nix
     ./hardware-configuration.nix
   ];
 

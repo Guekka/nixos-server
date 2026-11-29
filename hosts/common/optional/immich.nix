@@ -160,6 +160,18 @@
 
       passwordLogin.enabled = true;
 
+      oauth = {
+        enabled = true;
+        issuerUrl = "https://auth.bizel.fr/oauth2/openid/immich";
+        clientId = "immich";
+        clientSecret._secret = config.sops.secrets.immich-oauth-client-secret.path;
+        scope = "openid email profile";
+        signingAlgorithm = "RS256";
+        buttonText = "Sign in with Kanidm";
+        autoRegister = true;
+        autoLaunch = false;
+      };
+
       storageTemplate = {
         enabled = true;
         hashVerificationEnabled = true;
