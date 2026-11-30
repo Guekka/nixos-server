@@ -21,7 +21,7 @@ in {
       "layer" = "overlay";
       "control-center-layer" = "top";
       "layer-shell" = true;
-      "cssPriority" = "application";
+      "cssPriority" = "user";
       "control-center-margin-top" = 10;
       "control-center-margin-bottom" = 10;
       "control-center-margin-right" = 10;
@@ -34,6 +34,7 @@ in {
       "timeout" = 10;
       "timeout-low" = 5;
       "timeout-critical" = 0;
+      "text-empty" = "🔔  No Notifications";
       "fit-to-screen" = true;
       "relative-timestamps" = true;
       "control-center-width" = 440;
@@ -130,12 +131,19 @@ in {
 
       .notification-row:focus,
       .notification-row:hover {
-        background: @noti-bg-focus;
+        background: transparent;
       }
 
-      .notification {
+      .notification-row .notification-background {
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .notification-row .notification-background .notification {
         background: @noti-bg;
+        border: 1px solid @noti-border-color;
         border-radius: 12px;
+        box-shadow: none;
         margin: 6px 12px;
         padding: 0;
       }
@@ -154,14 +162,16 @@ in {
       }
       */
 
-      .critical {
+      .notification-row .notification-background .notification.critical {
         background: ${urgent};
         padding: 6px;
         border-radius: 12px;
       }
 
-      .notification-content {
-        background: @noti-bg;
+      .notification-row .notification-background .notification .notification-default-action .notification-content {
+        background: transparent;
+        border: none;
+        box-shadow: none;
         padding: 6px;
         border-radius: 12px;
       }
@@ -187,45 +197,74 @@ in {
         border: none;
       }
 
-      .notification-default-action,
-      .notification-action {
+      .notification-row .notification-background .notification .notification-default-action,
+      .notification-row .notification-background .notification .notification-action {
         padding: 4px;
         margin: 0;
         box-shadow: none;
-        background: @noti-bg;
-        border: 1px solid @noti-border-color;
+        background: transparent;
+        border: none;
         color: @text-color;
         transition: all 0.15s ease-in-out;
       }
 
-      .notification-default-action:hover,
-      .notification-action:hover {
-        -gtk-icon-effect: none;
-        background: @noti-bg-hover;
+      .notification-row .notification-background .notification .notification-default-action:hover,
+      .notification-row .notification-background .notification .notification-default-action:focus,
+      .notification-row .notification-background .notification .notification-default-action:active {
+        background: transparent;
+        color: @text-color;
+        outline: none;
+        box-shadow: none;
       }
 
-      .notification-default-action {
+      .notification-row .notification-background .notification .notification-action:hover,
+      .notification-row .notification-background .notification .notification-action:focus,
+      .notification-row .notification-background .notification .notification-action:active {
+        background: transparent;
+        color: @text-color;
+        outline: none;
+        box-shadow: none;
+      }
+
+      .notification-row .notification-background .notification .notification-action > button:hover,
+      .notification-row .notification-background .notification .notification-action > button:focus,
+      .notification-row .notification-background .notification .notification-action > button:active {
+        -gtk-icon-effect: none;
+        background: @noti-bg-hover;
+        color: @text-color;
+        outline: none;
+      }
+
+      .notification-row .notification-background .notification .notification-action > button {
+        background: @noti-bg;
+        border: 1px solid @noti-border-color;
+        border-radius: 0px;
+        box-shadow: none;
+        color: @text-color;
+        text-shadow: none;
+      }
+
+      .notification-row .notification-background .notification .notification-default-action {
         border-radius: 12px;
       }
 
       /* When alternative actions are visible */
-      .notification-default-action:not(:only-child) {
+      .notification-row .notification-background .notification .notification-default-action:not(:only-child) {
         border-bottom-left-radius: 0px;
         border-bottom-right-radius: 0px;
       }
 
-      .notification-action {
+      .notification-row .notification-background .notification .notification-action {
         border-radius: 0px;
-        border-top: none;
-        border-right: none;
+        border: none;
       }
 
       /* add bottom border radius to eliminate clipping */
-      .notification-action:first-child {
+      .notification-row .notification-background .notification .notification-action:first-child > button {
         border-bottom-left-radius: 10px;
       }
 
-      .notification-action:last-child {
+      .notification-row .notification-background .notification .notification-action:last-child > button {
         border-bottom-right-radius: 10px;
         border-right: 1px solid @noti-border-color;
       }
@@ -304,6 +343,7 @@ in {
       .control-center-list-placeholder {
         opacity: 1;
         color: @text-color-disabled;
+        font-family: "Fira Sans", "Noto Color Emoji";
       }
 
       .floating-notifications {
