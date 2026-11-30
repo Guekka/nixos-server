@@ -22,6 +22,15 @@
   services.immich = {
     enable = true;
     package = pkgs.unstable.immich;
+    settings.notifications.smtp = {
+      enabled = true;
+      from = "Immich <immich@bizel.fr>";
+      replyTo = "immich@bizel.fr";
+      transport = {
+        inherit (config.bizel.smtp) host port secure ignoreCert username;
+        password._secret = config.bizel.smtp.passwordFile;
+      };
+    };
     environment = {
       # Never unload models, it uses less than 1GB of RAM and is much more pleasant to use when searching
       MACHINE_LEARNING_MODEL_TTL = "0";
@@ -35,6 +44,7 @@
   systemd.services.immich-server.serviceConfig = {
     PrivateDevices = lib.mkForce false;
     DeviceAllow = "/dev/dri/renderD128 rwm";
+    SupplementaryGroups = [config.bizel.smtp.group];
   };
 
   environment.persistence."/persist/backup".directories = [

@@ -9,6 +9,8 @@
     ../common/optional/netdata.nix
     ../common/optional/nfs.nix
     ../common/optional/nginx.nix
+    ../common/optional/smtp.nix
+    ../common/optional/smtp-account.nix
     ./actualbudget.nix
     ./calibre-server.nix
     ./grocy.nix
