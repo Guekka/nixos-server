@@ -1,6 +1,7 @@
 {
   inputs,
   outputs,
+  domainModule,
   ...
 }: {
   imports = [inputs.home-manager.nixosModules.home-manager];
@@ -8,7 +9,7 @@
     useUserPackages = true;
     useGlobalPkgs = true;
     extraSpecialArgs = {
-      inherit inputs outputs;
+      inherit inputs outputs domainModule;
     };
   };
 

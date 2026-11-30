@@ -92,11 +92,15 @@
   } @ inputs: let
     forEachSystem = nixpkgs.lib.genAttrs ["aarch64-linux" "x86_64-linux"];
     forEachPkgs = f: forEachSystem (sys: f nixpkgs.legacyPackages.${sys});
+    domainModule = import ./domain.nix;
 
     mkNixos = host: system:
       nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = {inherit (self) inputs outputs;};
+        specialArgs = {
+          inherit (self) inputs outputs;
+          inherit domainModule;
+        };
         modules = [
           ./hosts/${host}
         ];
@@ -109,7 +113,10 @@
           config.allowUnfree = true;
           overlays = builtins.attrValues self.overlays;
         };
-        extraSpecialArgs = {inherit (self) inputs outputs;};
+        extraSpecialArgs = {
+          inherit (self) inputs outputs;
+          inherit domainModule;
+        };
         modules =
           [
             ./home/edgar/${host}.nix
