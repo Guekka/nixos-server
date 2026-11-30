@@ -7,11 +7,35 @@
 }:
 with config.lib.stylix.colors; let
   waylandCommands = import ../wayland-wm/commands.nix {inherit config lib pkgs;};
+
   keepassxcWorkspaceWatcher = pkgs.writeShellApplication {
     name = "niri-keepassxc-workspace-watcher";
-    runtimeInputs = [pkgs.python3];
+    runtimeInputs = [pkgs.jq pkgs.unstable.niri];
     text = ''
-      exec python3 ${./keepassxc_workspace_watcher.py}
+      set -euo pipefail
+      # Inspired by BennetLe/system's KeePassXC dialog-follow approach.
+      declare -A handled=()
+      niri msg -j event-stream | jq --unbuffered -r '
+        .WindowOpenedOrChanged.window // empty
+        | select(.app_id == "org.keepassxc.KeePassXC" and .title == "Unlock Database - KeePassXC" and .id != null)
+        | "\(.id) \(.workspace_id)"
+      ' | while read -r id ws_id; do
+        [[ ''${handled[$id]+yes} ]] && continue
+        handled[$id]=1
+
+        workspaces=$(niri msg -j workspaces)
+        read -r focused_id idx output < <(
+          jq -r '([.[] | select(.is_focused)][0] // {}) | [.id // "", .idx // "", .output // ""] | @tsv' <<<"$workspaces"
+        )
+        [[ -z $focused_id || $ws_id == "$focused_id" ]] && { niri msg action focus-window --id "$id"; continue; }
+        window_output=$(jq -r --argjson id "$ws_id" '.[] | select(.id == $id) | .output' <<<"$workspaces")
+        if [[ $window_output == "$output" ]]; then
+          niri msg action move-window-to-workspace --window-id "$id" --focus false "$idx"
+        else
+          niri msg action move-window-to-monitor --id "$id" "$output"
+        fi
+        niri msg action focus-window --id "$id"
+      done
     '';
   };
 
