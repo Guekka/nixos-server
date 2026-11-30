@@ -22,7 +22,9 @@ in {
     enableBashIntegration = true;
     enableFishIntegration = true;
 
-    fileWidgetCommand = fdCommand;
+    fileWidget.command = fdCommand;
+    # Atuin owns Ctrl-R; avoid installing fzf's competing history widget.
+    historyWidget.command = "";
 
     defaultOptions = [
       "--ansi"

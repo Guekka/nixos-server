@@ -7,7 +7,8 @@
     certs."${config.site.domain}" = {
       domain = "*.${config.site.domain}";
       dnsProvider = "cloudflare";
-      dnsPropagationCheck = true;
+      dnsAuthoritativePropagationCheck = true;
+      dnsRecursivePropagationCheck = false;
       credentialFiles = {CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare-lego-token.path;};
     };
   };
