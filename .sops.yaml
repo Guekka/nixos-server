@@ -4,28 +4,34 @@ keys:
   - &hestia age1anhvzwlgkpe985jkk863v0p8tv6rrweeg7k6k6kfwz708j3tte5suvphdn
   - &pluto age1axcwgv9w5eu6vvx0p97pwnlnfhqcj773alsf2m9ufj2jth3xrppsaun2rp
   - &morpheus age1vtf22yevegwxqjewgc72z7hln8zaew42cuzschpend5w2e6aavzs2y0mjz
+  - &admin age1fw57tgmyq8lgnn39su3tdstgxf8knuveezw23e70eye4nmgd7cpsa0u7cn
 creation_rules:
   - path_regex: hosts/deimos/secrets.yaml$
     key_groups:
     - age:
       - *deimos
+      - *admin
   - path_regex: hosts/horus/secrets.yaml$
     key_groups:
     - age:
       - *horus
+      - *admin
   - path_regex: hosts/hestia/secrets.yaml$
     key_groups:
     - age:
       - *hestia
+      - *admin
   - path_regex: hosts/pluto/secrets.yaml$
     key_groups:
     - age:
       - *pluto
+      - *admin
   - path_regex: hosts/common/smtp-secrets.yaml$
     key_groups:
     - age:
       - *horus
       - *pluto
+      - *admin
   - path_regex: hosts/common/secrets.yaml$
     key_groups:
     - age:
@@ -33,6 +39,8 @@ creation_rules:
       - *horus
       - *hestia
       - *pluto
+      - *morpheus
+      - *admin
   - path_regex: hosts/common/nix-secrets.yaml$
     key_groups:
     - age:
@@ -41,7 +49,9 @@ creation_rules:
       - *hestia
       - *pluto
       - *morpheus
+      - *admin
   - path_regex: home/edgar/morpheus-secrets.yaml$
     key_groups:
     - age:
       - *morpheus
+      - *admin
