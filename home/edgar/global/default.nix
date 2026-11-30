@@ -3,11 +3,12 @@
   lib,
   pkgs,
   outputs,
+  domainModule,
   ...
 }: {
   imports =
     [
-      ../../../domain.nix
+      domainModule
       ./impermanence.nix
 
       ./atuin.nix
