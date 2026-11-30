@@ -7,6 +7,13 @@
 }:
 with config.lib.stylix.colors; let
   waylandCommands = import ../wayland-wm/commands.nix {inherit config lib pkgs;};
+  keepassxcWorkspaceWatcher = pkgs.writeShellApplication {
+    name = "niri-keepassxc-workspace-watcher";
+    runtimeInputs = [pkgs.python3];
+    text = ''
+      exec python3 ${./keepassxc_workspace_watcher.py}
+    '';
+  };
 
   default-background = base00;
   default-foreground = base05;
@@ -348,6 +355,7 @@ in {
         ];
       };
     in [
+      (withCommand (lib.getExe keepassxcWorkspaceWatcher))
       (withCommand (lib.getExe pkgs.albert))
       (withCommand (lib.getExe pkgs.keepassxc))
       (withCommand (lib.getExe pkgs.unstable.beeper))
