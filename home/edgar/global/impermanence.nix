@@ -20,6 +20,7 @@
       # TOOD: use a secret instead
       ".config/immich-go"
       ".config/keepassxc"
+      ".config/nirimon"
       ".config/qBittorrent"
       ".config/qmk"
     ];

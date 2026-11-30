@@ -39,6 +39,8 @@ with config.lib.stylix.colors; let
     '';
   };
 
+  nirimon = pkgs.unstable.nirimon;
+
   default-background = base00;
   default-foreground = base05;
   light-foreground = base06;
@@ -107,6 +109,7 @@ in {
     ./ydotool.nix
   ];
 
+  home.packages = [nirimon];
   programs.niri.package = pkgs.unstable.niri;
   systemd.user.services.niri.Service.ExecStart = lib.mkForce "${lib.getExe config.programs.niri.package} --session";
   programs.niri.settings = {
@@ -127,6 +130,7 @@ in {
         {
           # Apps
           "Mod+Return".action = spawn waylandCommands.terminal;
+          "Mod+Shift+M".action = spawn waylandCommands.terminal (lib.getExe nirimon);
           "Mod+D".action = sh waylandCommands.albertToggle;
           "Mod+X".action = sh "${killall} -SIGUSR1 .waybar-wrapped";
           "Mod+C".action = sh waylandCommands.clipboardHistory;
