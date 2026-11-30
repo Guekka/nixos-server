@@ -30,7 +30,7 @@ in {
     # Avoid an admin-key prompt during automatic secret activation.
     UnsetEnvironment = ["SOPS_AGE_KEY_CMD"];
     ExecStartPre = lib.mkBefore [
-      (pkgs.writeShellScript "sops-age-key-from-gnome-keyring" ''
+      (pkgs.writeShellScript "sops-age-key-from-keepassxc" ''
         set -euo pipefail
         umask 077
 
@@ -44,13 +44,13 @@ in {
 
         if ! ${pkgs.libsecret}/bin/secret-tool lookup application nixos-server purpose sops-age host morpheus > "$temporaryKeyFile" 2>/dev/null; then
           ${pkgs.coreutils}/bin/rm -f -- "$temporaryKeyFile"
-          printf '%s\n' "Unable to retrieve the SOPS age identity from GNOME Keyring" >&2
+          printf '%s\n' "Unable to retrieve the SOPS age identity from KeePassXC Secret Service" >&2
           exit 1
         fi
 
         if [ ! -s "$temporaryKeyFile" ] || ! ${pkgs.age}/bin/age-keygen -y "$temporaryKeyFile" >/dev/null 2>&1; then
           ${pkgs.coreutils}/bin/rm -f -- "$temporaryKeyFile"
-          printf '%s\n' "The GNOME Keyring SOPS age identity is missing or invalid" >&2
+          printf '%s\n' "The KeePassXC SOPS age identity is missing or invalid" >&2
           exit 1
         fi
 

@@ -55,10 +55,19 @@ provider may own the D-Bus service. Store the admin age identity interactively:
 secret-tool store --label='SOPS admin age key' application nixos-server purpose sops-admin
 ```
 
-Paste the private age identity at the prompt. SOPS retrieves it via Secret
-Service when needed, without writing a key file. The database must be unlocked,
-and KeePassXC may ask for access approval. The desktop session must be restarted
-or Home Manager's session variables sourced after enabling the configuration.
+Paste the private age identity at the prompt. For Morpheus home configuration
+activation, also store its SOPS age identity:
+
+```sh
+secret-tool store --label='Morpheus SOPS age key' application nixos-server purpose sops-age host morpheus
+```
+
+SOPS retrieves the admin identity via Secret Service when needed, without
+writing a key file. Home Manager retrieves the Morpheus identity from
+KeePassXC's Secret Service integration to decrypt home secrets. The database
+must be unlocked, and KeePassXC may ask for access approval. The desktop
+session must be restarted or Home Manager's session variables sourced after
+enabling the configuration.
 Adding the admin public key to `.sops.yaml` is not sufficient for existing
 files: use an existing authorized identity to run `sops updatekeys` on each
 file first. Keep an independent backup of the admin identity and test access
