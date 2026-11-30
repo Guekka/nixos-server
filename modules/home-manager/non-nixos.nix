@@ -1,6 +1,5 @@
 {
   inputs,
-  outputs,
   config,
   lib,
   pkgs,
@@ -22,7 +21,6 @@ in {
     };
 
     nixpkgs = {
-      overlays = builtins.attrValues outputs.overlays;
       config.allowUnfree = true;
     };
 
