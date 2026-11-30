@@ -15,6 +15,7 @@
     ./nextcloud-client.nix
     ./thunderbird.nix
     ./niri
+    ./sops.nix
     ./vscode.nix
     ./zathura.nix
   ];

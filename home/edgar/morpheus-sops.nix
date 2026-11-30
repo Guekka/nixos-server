@@ -27,6 +27,8 @@ in {
   };
 
   systemd.user.services.sops-nix.Service = {
+    # Avoid an admin-key prompt during automatic secret activation.
+    UnsetEnvironment = ["SOPS_AGE_KEY_CMD"];
     ExecStartPre = lib.mkBefore [
       (pkgs.writeShellScript "sops-age-key-from-gnome-keyring" ''
         set -euo pipefail
