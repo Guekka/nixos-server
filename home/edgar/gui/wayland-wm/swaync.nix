@@ -34,7 +34,7 @@ in {
       "timeout" = 10;
       "timeout-low" = 5;
       "timeout-critical" = 0;
-      "text-empty" = "🔔  No Notifications";
+      "text-empty" = "No Notifications";
       "fit-to-screen" = true;
       "relative-timestamps" = true;
       "control-center-width" = 440;
@@ -163,7 +163,8 @@ in {
       */
 
       .notification-row .notification-background .notification.critical {
-        background: ${urgent};
+        background: @noti-bg;
+        border-left: 4px solid ${urgent};
         padding: 6px;
         border-radius: 12px;
       }
