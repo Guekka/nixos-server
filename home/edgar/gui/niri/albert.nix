@@ -15,6 +15,14 @@
       fi
 
       app="''${1##*/}"
+
+      # Chromium PWAs share the executable but have distinct Niri app IDs.
+      for arg in "$@"; do
+        if [[ "$arg" == --app-id=* ]]; then
+          app="crx_''${arg#--app-id=}"
+          break
+        fi
+      done
       app_lower="''${app,,}"
       app_key="''${app_lower//[^[:alnum:]]/}"
 
