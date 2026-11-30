@@ -19,11 +19,7 @@ in {
     };
     secrets = {
       "ar-password" = {};
-      "nix-access-tokens".sopsFile = ../../hosts/common/nix-secrets.yaml;
     };
-    templates."nix.conf".content = ''
-      access-tokens = ${config.sops.placeholder."nix-access-tokens"}
-    '';
   };
 
   systemd.user.services.sops-nix.Service = {
@@ -61,8 +57,6 @@ in {
     ExecStartPost = lib.mkAfter [removeSopsAgeKeyFile];
     ExecStopPost = lib.mkAfter [removeSopsAgeKeyFile];
   };
-
-  nix.extraOptions = "!include ${config.sops.templates."nix.conf".path}";
 
   home.sessionVariablesExtra = ''
     if [ ! -r ${lib.escapeShellArg config.sops.secrets."ar-password".path} ]; then
