@@ -15,99 +15,104 @@
           )
         '';
     });
-    profiles.default.enableExtensionUpdateCheck = false;
-    profiles.default.enableUpdateCheck = false;
-    # I love immutability, but sometimes need editable settings and one-off extensions.
-    profiles.default.mutableUserSettings = true;
+
     mutableExtensionsDir = true;
-    profiles.default.extensions = with pkgs.vscode-extensions; [
-      #   arrterian.nix-env-selector
-      github.copilot
-      github.copilot-chat
-      #   jnoortheen.nix-ide
-      ms-python.python
-      ms-python.vscode-pylance
-      #   ms-toolsai.jupyter
-      #   ms-vscode.makefile-tools
-      #   rust-lang.rust-analyzer
-      pkief.material-icon-theme
-      robocorp.robotframework-lsp
-      # ]
-      # ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
-      #   {
-      #     name = "aw-watcher-vscode";
-      #     publisher = "activitywatch";
-      #     version = "0.5.0";
-      #     sha256 = "sha256-OrdIhgNXpEbLXYVJAx/jpt2c6Qa5jf8FNxqrbu5FfFs=";
-      #   }
-    ];
 
-    profiles.default.userSettings = {
-      "chat.tools.terminal.terminalProfile.linux" = {
-        "path" = "bash";
-      };
+    profiles.default = {
+      enableExtensionUpdateCheck = false;
+      enableUpdateCheck = false;
+      # I love immutability, but sometimes need editable settings and one-off extensions.
+      mutableUserSettings = true;
 
-      "cmake.configureOnOpen" = true;
+      extensions = with pkgs.vscode-extensions; [
+        #   arrterian.nix-env-selector
+        github.copilot
+        github.copilot-chat
+        #   jnoortheen.nix-ide
+        ms-python.python
+        ms-python.vscode-pylance
+        #   ms-toolsai.jupyter
+        #   ms-vscode.makefile-tools
+        #   rust-lang.rust-analyzer
+        pkief.material-icon-theme
+        robocorp.robotframework-lsp
+        # ]
+        # ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
+        #   {
+        #     name = "aw-watcher-vscode";
+        #     publisher = "activitywatch";
+        #     version = "0.5.0";
+        #     sha256 = "sha256-OrdIhgNXpEbLXYVJAx/jpt2c6Qa5jf8FNxqrbu5FfFs=";
+        #   }
+      ];
 
-      "editor.formatOnSave" = true;
+      userSettings = {
+        "chat.tools.terminal.terminalProfile.linux" = {
+          "path" = "bash";
+        };
 
-      # Indent
-      "editor.detectIndentation" = false;
-      "editor.indentSize" = 4;
-      "editor.insertSpaces" = true;
-      "editor.tabSize" = 4;
+        "cmake.configureOnOpen" = true;
 
-      "editor.inlineSuggest.enabled" = true;
+        "editor.formatOnSave" = true;
 
-      # Font
-      "editor.fontLigatures" = true;
+        # Indent
+        "editor.detectIndentation" = false;
+        "editor.indentSize" = 4;
+        "editor.insertSpaces" = true;
+        "editor.tabSize" = 4;
 
-      "editor.unicodeHighlight.nonBasicASCII" = false;
-      # Word wrap
-      "editor.wordWrap" = true;
+        "editor.inlineSuggest.enabled" = true;
 
-      "explorer.confirmDragAndDrop" = false;
+        # Font
+        "editor.fontLigatures" = true;
 
-      "files.eol" = "\n";
-      "files.exclude" = {
-        "**/.devenv" = true;
-        "**/.direnv" = true;
-      };
-      "files.insertFinalNewline" = true;
-      "files.trimTrailingWhitespace" = true;
+        "editor.unicodeHighlight.nonBasicASCII" = false;
+        # Word wrap
+        "editor.wordWrap" = true;
 
-      "git.autofetch" = true;
-      "git.confirmSync" = false;
+        "explorer.confirmDragAndDrop" = false;
 
-      "github.copilot.enable" = {
-        "*" = true;
-        "plaintext" = true;
-        "markdown" = true;
-      };
+        "files.eol" = "\n";
+        "files.exclude" = {
+          "**/.devenv" = true;
+          "**/.direnv" = true;
+        };
+        "files.insertFinalNewline" = true;
+        "files.trimTrailingWhitespace" = true;
 
-      "workbench.iconTheme" = "material-icon-theme";
+        "git.autofetch" = true;
+        "git.confirmSync" = false;
 
-      "nix.enableLanguageServer" = true;
-      "nix.serverPath" = "${pkgs.nil}/bin/nil";
-      "nix.formatterPath" = "${pkgs.alejandra}/bin/alejandra";
-      "nix.serverSettings" = {
-        nil = {
-          formatting = {
-            command = ["${pkgs.alejandra}/bin/alejandra"];
-          };
-          nix = {
-            maxMemoryMB = 4096;
-            flake = {
-              autoEvalInputs = true;
+        "github.copilot.enable" = {
+          "*" = true;
+          "plaintext" = true;
+          "markdown" = true;
+        };
+
+        "workbench.iconTheme" = "material-icon-theme";
+
+        "nix.enableLanguageServer" = true;
+        "nix.serverPath" = "${pkgs.nil}/bin/nil";
+        "nix.formatterPath" = "${pkgs.alejandra}/bin/alejandra";
+        "nix.serverSettings" = {
+          nil = {
+            formatting = {
+              command = ["${pkgs.alejandra}/bin/alejandra"];
+            };
+            nix = {
+              maxMemoryMB = 4096;
+              flake = {
+                autoEvalInputs = true;
+              };
             };
           };
         };
+
+        "python.analysis.typeCheckingMode" = "strict";
+
+        "rust-analyzer.check.command" = "clippy";
+        "rust-analyzer.checkOnSave" = true;
       };
-
-      "python.analysis.typeCheckingMode" = "strict";
-
-      "rust-analyzer.check.command" = "clippy";
-      "rust-analyzer.checkOnSave" = true;
     };
   };
 
