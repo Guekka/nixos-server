@@ -17,7 +17,8 @@
     });
     profiles.default.enableExtensionUpdateCheck = false;
     profiles.default.enableUpdateCheck = false;
-    # i love immutability, but sometimes I want a one-time extension
+    # I love immutability, but sometimes need editable settings and one-off extensions.
+    profiles.default.mutableUserSettings = true;
     mutableExtensionsDir = true;
     profiles.default.extensions = with pkgs.vscode-extensions; [
       #   arrterian.nix-env-selector
