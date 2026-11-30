@@ -26,12 +26,6 @@ creation_rules:
     - age:
       - *pluto
       - *admin
-  - path_regex: hosts/common/smtp-secrets.yaml$
-    key_groups:
-    - age:
-      - *horus
-      - *pluto
-      - *admin
   - path_regex: hosts/common/secrets.yaml$
     key_groups:
     - age:

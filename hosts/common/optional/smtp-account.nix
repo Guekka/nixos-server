@@ -7,7 +7,7 @@ _: {
   };
 
   sops.secrets.smtp-password = {
-    sopsFile = ../smtp-secrets.yaml;
+    sopsFile = ../secrets.yaml;
     key = "smtp-password";
   };
 }
