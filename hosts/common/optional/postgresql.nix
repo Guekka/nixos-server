@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: {
@@ -14,7 +15,28 @@
   services.postgresqlBackup = {
     enable = true;
     compression = "zstd";
+    startAt = [];
   };
+
+  systemd.services = let
+    backup = config.services.postgresqlBackup;
+    backupServices =
+      if backup.backupAll
+      then ["postgresqlBackup"]
+      else map (database: "postgresqlBackup-${database}") backup.databases;
+    backupUnits = map (service: "${service}.service") backupServices;
+  in
+    lib.genAttrs backupServices (_: {
+      after = ["postgresql.target"];
+      unitConfig.RequiresMountsFor = [backup.location];
+    })
+    // {
+      borgmatic = {
+        requires = backupUnits;
+        after = backupUnits;
+      };
+      borgmatic-monitor.environment.BORGMATIC_CHECK_UNITS = lib.concatStringsSep " " backupUnits;
+    };
 
   environment.persistence."/persist/backup" = {
     directories = [
