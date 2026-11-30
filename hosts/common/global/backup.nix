@@ -52,6 +52,10 @@
         name = "repository";
       }
       {
+        name = "data";
+        frequency = "1 month";
+      }
+      {
         name = "spot";
         frequency = "1 week";
         count_tolerance_percentage = 10;
@@ -64,8 +68,6 @@
     ];
 
     ssh_command = "${pkgs.openssh}/bin/ssh -oBatchMode=yes -i ${config.sops.secrets.guekka-backup-domino-ssh.path}";
-
-    healthchecks.ping_url = "https://hc-ping.com/5546438b-6945-4e1e-93cf-31338745aab4";
   };
 in {
   services.borgmatic = {
@@ -92,6 +94,32 @@ in {
   programs.ssh.knownHosts."domino.zdimension.fr".publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAptqquuh/mkY/06LvfG4za2T3jAoenVR5vJnVOeVaeL";
 
   sops.secrets.guekka-backup-domino-ssh.sopsFile = ../secrets.yaml;
+  sops.secrets.borgmatic-healthchecks-url.sopsFile = ../../${config.networking.hostName}/secrets.yaml;
+
+  environment.persistence."/persist/nobackup".directories = ["/var/lib/borgmatic"];
+
+  systemd.services.borgmatic = {
+    unitConfig.RequiresMountsFor = ["/persist/backup" "/var/lib/borgmatic"];
+    serviceConfig.ExecStartPost = "${pkgs.coreutils}/bin/touch /var/lib/borgmatic/last-success";
+  };
+
+  systemd.services.borgmatic-monitor = {
+    description = "Check Borgmatic backup status and freshness";
+    unitConfig.RequiresMountsFor = ["/var/lib/borgmatic"];
+    path = [pkgs.bash pkgs.coreutils pkgs.curl pkgs.systemd];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.bash}/bin/bash ${../../../scripts/monitor-borgmatic.sh} ${../../../scripts/check-borgmatic.sh} /var/lib/borgmatic/last-success ${config.sops.secrets.borgmatic-healthchecks-url.path}";
+    };
+  };
+
+  systemd.timers.borgmatic-monitor = {
+    wantedBy = ["timers.target"];
+    timerConfig = {
+      OnBootSec = "15min";
+      OnUnitActiveSec = "6h";
+    };
+  };
 
   systemd.timers.borgmatic = {
     enable = true;

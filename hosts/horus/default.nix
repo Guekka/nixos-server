@@ -42,6 +42,9 @@
 
   sops.secrets.horus-borgbackup-passphrase.sopsFile = ./secrets.yaml;
 
+  services.borgmatic.configurations.default.source_directories = ["/shared"];
+  systemd.services.borgmatic.unitConfig.RequiresMountsFor = ["/shared"];
+
   # TODO: investigate if this necessary
   nixpkgs.config.allowBroken = true;
 }
