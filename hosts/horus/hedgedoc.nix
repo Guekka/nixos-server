@@ -1,5 +1,5 @@
-let
-  url = "hedgedoc.bizel.fr";
+{config, ...}: let
+  url = "hedgedoc.${config.site.domain}";
   port = 47351;
 in {
   services.hedgedoc = {
@@ -18,7 +18,7 @@ in {
 
   users.users.nginx.extraGroups = ["hedgedoc"];
   services.nginx.virtualHosts."${url}" = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString port}";

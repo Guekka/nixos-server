@@ -1,7 +1,7 @@
 {config, ...}: let
   dataDir = "/var/lib/grist";
   port = 8484;
-  domain = "grist.bizel.fr";
+  domain = "grist.${config.site.domain}";
 in {
   virtualisation.oci-containers.containers.grist = {
     # No services.grist NixOS module exists yet
@@ -18,7 +18,7 @@ in {
   };
 
   services.nginx.virtualHosts."${domain}" = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString port}";
       proxyWebsockets = true;

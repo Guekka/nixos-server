@@ -4,8 +4,8 @@
     defaults.email = "trucmuche909@gmail.com";
     acceptTerms = true;
 
-    certs."bizel.fr" = {
-      domain = "*.bizel.fr";
+    certs."${config.site.domain}" = {
+      domain = "*.${config.site.domain}";
       dnsProvider = "cloudflare";
       dnsPropagationCheck = true;
       credentialFiles = {CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare-lego-token.path;};

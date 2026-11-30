@@ -6,7 +6,7 @@
       MICROBIN_PORT = 9345;
       MICROBIN_ENABLE_BURN_AFTER = true;
       MICROBIN_QR = true;
-      MICROBIN_PUBLIC_PATH = "https://sp.bizel.fr";
+      MICROBIN_PUBLIC_PATH = "https://sp.${config.site.domain}";
       MICROBIN_EDITABLE = true;
       MICROBIN_PRIVATE = true;
       MICROBIN_WIDE = true;
@@ -15,8 +15,8 @@
 
   sops.secrets.microbin-admin.sopsFile = ./secrets.yaml;
 
-  services.nginx.virtualHosts."sp.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."sp.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:9345";

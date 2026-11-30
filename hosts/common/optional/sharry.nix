@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  baseUrl = "sharry.bizel.fr";
+  baseUrl = "sharry.${config.site.domain}";
   port = 47129;
 in {
   imports = [inputs.sharry.nixosModules.default];
@@ -29,7 +29,7 @@ in {
   };
 
   services.nginx.virtualHosts.${baseUrl} = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString port}";
     };

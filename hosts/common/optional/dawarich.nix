@@ -1,7 +1,11 @@
-{lib, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   dataDir = "/var/lib/dawarich";
   port = 51763;
-  domain = "location.bizel.fr";
+  domain = "location.${config.site.domain}";
 in {
   services.dawarich = {
     enable = true;

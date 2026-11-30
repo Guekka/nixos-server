@@ -28,8 +28,8 @@ in {
   sops.secrets.stash-jwt.sopsFile = ../secrets.yaml;
   sops.secrets.stash-session-store.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts."sta.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."sta.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString port}";

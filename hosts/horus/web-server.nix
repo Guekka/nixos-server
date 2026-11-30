@@ -1,7 +1,7 @@
 {config, ...}: {
-  services.nginx.virtualHosts."files.bizel.fr" = {
+  services.nginx.virtualHosts."files.${config.site.domain}" = {
     forceSSL = true;
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     root = "/var/www/files";
 
     locations."/private/" = {

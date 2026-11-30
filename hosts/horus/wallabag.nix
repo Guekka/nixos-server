@@ -7,7 +7,7 @@
 
   services.wallabag = {
     enable = true;
-    domain = "wallabag.bizel.fr";
+    domain = "wallabag.${config.site.domain}";
     secretPath = config.sops.secrets.wallabag-secret.path;
   };
 
@@ -16,8 +16,8 @@
     owner = "wallabag";
   };
 
-  services.nginx.virtualHosts."wallabag.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."wallabag.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
   };
 
   environment.persistence."/persist/backup" = {

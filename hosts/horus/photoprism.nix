@@ -14,8 +14,8 @@
     PHOTOPRISM_SPONSOR = "true";
   };
 
-  services.nginx.virtualHosts."photo.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."photo.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://${config.services.photoprism.address}:${toString config.services.photoprism.port}";

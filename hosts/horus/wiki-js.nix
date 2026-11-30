@@ -11,8 +11,8 @@
     };
   };
 
-  services.nginx.virtualHosts."wiki.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."wiki.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString config.services.wiki-js.settings.port}";

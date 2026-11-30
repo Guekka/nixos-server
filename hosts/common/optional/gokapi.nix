@@ -6,8 +6,8 @@
     };
   };
 
-  services.nginx.virtualHosts."gokapi.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."gokapi.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString config.services.gokapi.environment.GOKAPI_PORT}";
     };

@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.prowlarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."prowlarr.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."prowlarr.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:9696";

@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.bazarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."bazarr.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."bazarr.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:6767";

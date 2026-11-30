@@ -9,7 +9,7 @@ in {
     enable = true;
     package = pkgs.nextcloud35;
 
-    hostName = "nc.bizel.fr";
+    hostName = "nc.${config.site.domain}";
     home = appDir;
 
     https = true;
@@ -64,7 +64,7 @@ in {
 
   services.nginx.virtualHosts.${config.services.nextcloud.hostName} = {
     forceSSL = true;
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
   };
 
   environment.persistence."/persist/backup" = {

@@ -1,4 +1,4 @@
-{
+{config, ...}: {
   services.nginx = {
     enable = true;
     recommendedTlsSettings = true;
@@ -12,7 +12,7 @@
 
   # catch-all
   services.nginx.virtualHosts."_" = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     forceSSL = true;
     default = true;
     locations."~ .*".return = "403";

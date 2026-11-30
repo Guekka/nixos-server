@@ -11,9 +11,9 @@
         credentialsFile = config.sops.secrets.cloudflare.path;
         default = "http_status:404";
         ingress = {
-          "*.bizel.fr" = {
+          "*.${config.site.domain}" = {
             service = "http://localhost:80";
-            originRequest.originServerName = "*.bizel.fr";
+            originRequest.originServerName = "*.${config.site.domain}";
           };
         };
       };

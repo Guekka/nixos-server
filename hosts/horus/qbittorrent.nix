@@ -1,4 +1,4 @@
-let
+{config, ...}: let
   uid = 9876;
   gid = 9877;
 in {
@@ -22,8 +22,8 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."torrent.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."torrent.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://localhost:8081";
