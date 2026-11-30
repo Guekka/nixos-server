@@ -32,7 +32,7 @@
       pkgs.unstable.plex-desktop
       ripdrag
       qbittorrent
-      sweethome3d.application
+      sweethome3d
       vlc
       wl-clipboard
     ];

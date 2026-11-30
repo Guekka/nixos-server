@@ -1,0 +1,289 @@
+--- a/src/com/eteks/sweethome3d/swing/PlanComponent.java
++++ b/src/com/eteks/sweethome3d/swing/PlanComponent.java
+@@ -145,0 +146,2 @@
++import javax.swing.Popup;
++import javax.swing.PopupFactory;
+@@ -300,0 +303,2 @@
++  private Popup                 toolTipPopup;
++  private JLabel                toolTipFeedbackLabel;
+@@ -5924,4 +5928,34 @@
+-    JToolTip toolTip = getToolTip();
+-    // Change tool tip text
+-    toolTip.setTipText(toolTipFeedback);
+-    showToolTipComponentAt(toolTip, x , y);
++
++    // Use an overlay label in the top-right corner to avoid focus stealing on Wayland
++    if (this.toolTipFeedbackLabel == null) {
++      this.toolTipFeedbackLabel = new JLabel();
++      this.toolTipFeedbackLabel.setOpaque(true);
++      this.toolTipFeedbackLabel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
++      this.toolTipFeedbackLabel.setForeground(UIManager.getColor("ToolTip.foreground"));
++      this.toolTipFeedbackLabel.setBackground(UIManager.getColor("ToolTip.background"));
++      Font font = UIManager.getFont("ToolTip.font");
++      if (font != null) {
++        this.toolTipFeedbackLabel.setFont(font);
++      }
++      add(this.toolTipFeedbackLabel);
++    }
++
++    // Position in top-right corner
++    this.toolTipFeedbackLabel.setText(toolTipFeedback);
++    this.toolTipFeedbackLabel.setVisible(toolTipFeedback != null && toolTipFeedback.length() > 0);
++
++    if (toolTipFeedback != null && toolTipFeedback.length() > 0) {
++      this.toolTipFeedbackLabel.setSize(this.toolTipFeedbackLabel.getPreferredSize());
++      int labelX = getWidth() - this.toolTipFeedbackLabel.getWidth() - 10;
++      int labelY = 10;
++      this.toolTipFeedbackLabel.setLocation(labelX, labelY);
++    }
++
++    // Hide floating tooltip windows
++    if (this.toolTipWindow != null) {
++      this.toolTipWindow.setVisible(false);
++    }
++    if (this.toolTipPopup != null) {
++      this.toolTipPopup.hide();
++      this.toolTipPopup = null;
++    }
+@@ -5946,63 +5980,9 @@
+-    if (this.toolTipWindow == null) {
+-      // Show tool tip in a window (we don't use a Swing Popup because
+-      // we require the tool tip window to move along with mouse pointer
+-      // and a Swing popup can't move without hiding then showing it again)
+-      this.toolTipWindow = new JWindow(JOptionPane.getFrameForComponent(this));
+-      this.toolTipWindow.setFocusableWindowState(false);
+-      this.toolTipWindow.add(toolTipComponent);
+-      // Add to window a mouse listener that redispatch mouse events to
+-      // plan component (if the user moves fast enough the mouse pointer in a way
+-      // it's in toolTipWindow, the matching event is dispatched to toolTipWindow)
+-      MouseInputAdapter mouseAdapter = new MouseInputAdapter() {
+-          @Override
+-          public void mousePressed(MouseEvent ev) {
+-            mouseMoved(ev);
+-          }
+-
+-          @Override
+-          public void mouseReleased(MouseEvent ev) {
+-            mouseMoved(ev);
+-          }
+-
+-          @Override
+-          public void mouseMoved(MouseEvent ev) {
+-            dispatchEvent(SwingUtilities.convertMouseEvent(toolTipWindow, ev, PlanComponent.this));
+-          }
+-
+-          @Override
+-          public void mouseDragged(MouseEvent ev) {
+-            mouseMoved(ev);
+-          }
+-        };
+-      this.toolTipWindow.addMouseListener(mouseAdapter);
+-      this.toolTipWindow.addMouseMotionListener(mouseAdapter);
+-    } else {
+-      Container contentPane = this.toolTipWindow.getContentPane();
+-      if (contentPane.getComponent(0) != toolTipComponent) {
+-        contentPane.removeAll();
+-        contentPane.add(toolTipComponent);
+-      }
+-      toolTipComponent.revalidate();
+-    }
+-    // Convert (x, y) to screen coordinates
+-    Point point = new Point(convertXModelToPixel(x), convertYModelToPixel(y));
+-    SwingUtilities.convertPointToScreen(point, this);
+-    // Add to point the half of cursor size
+-    Dimension cursorSize = getToolkit().getBestCursorSize(16, 16);
+-    if (cursorSize.width != 0) {
+-      point.x += cursorSize.width / 2 + 3;
+-      point.y += cursorSize.height / 2 + 3;
+-    } else {
+-      // If custom cursor isn't supported let's consider
+-      // default cursor size is 16 pixels wide
+-      point.x += 11;
+-      point.y += 11;
+-    }
+-    this.toolTipWindow.setLocation(point);
+-    this.toolTipWindow.pack();
+-    // Make the tooltip visible
+-    // (except in Applets run with Java 7 under Mac OS X where the tooltips are buggy)
+-    this.toolTipWindow.setVisible(!OperatingSystem.isMacOSX()
+-        || !OperatingSystem.isJavaVersionGreaterOrEqual("1.7")
+-        || SwingUtilities.getAncestorOfClass(JApplet.class, this) == null);
+-    toolTipComponent.paintImmediately(toolTipComponent.getBounds());
++    // Disabled to avoid focus stealing on Wayland
++    // Hide any existing windows
++    if (this.toolTipWindow != null) {
++      this.toolTipWindow.setVisible(false);
++    }
++    if (this.toolTipPopup != null) {
++      this.toolTipPopup.hide();
++      this.toolTipPopup = null;
++    }
+@@ -6017,130 +5997,9 @@
+-    final JPanel toolTipPropertiesPanel = new JPanel(new GridBagLayout());
+-    // Reuse tool tip look
+-    Border border = UIManager.getBorder("ToolTip.border");
+-    if (!OperatingSystem.isMacOSX()
+-        || OperatingSystem.isMacOSXLeopardOrSuperior()) {
+-      border = BorderFactory.createCompoundBorder(border, BorderFactory.createEmptyBorder(0, 3, 0, 2));
+-    }
+-    toolTipPropertiesPanel.setBorder(border);
+-    // Copy colors from tool tip instance (on Linux, colors aren't set in UIManager)
+-    JToolTip toolTip = getToolTip();
+-    toolTipPropertiesPanel.setBackground(toolTip.getBackground());
+-    toolTipPropertiesPanel.setForeground(toolTip.getForeground());
+-
+-    // Add labels and text fields to tool tip panel
+-    for (int i = 0; i < toolTipEditedProperties.length; i++) {
+-      JFormattedTextField textField = this.toolTipEditableTextFields.get(toolTipEditedProperties [i]);
+-      textField.setValue(toolTipPropertyValues [i]);
+-      JLabel label = new JLabel(this.preferences.getLocalizedString(PlanComponent.class,
+-          toolTipEditedProperties [i].name() + ".editablePropertyLabel.text") + " ");
+-      label.setFont(textField.getFont());
+-      JLabel unitLabel = null;
+-      if (toolTipEditedProperties [i] == PlanController.EditableProperty.ANGLE
+-          || toolTipEditedProperties [i] == PlanController.EditableProperty.ARC_EXTENT) {
+-        unitLabel = new JLabel(this.preferences.getLocalizedString(PlanComponent.class, "degreeLabel.text"));
+-      } else if (this.preferences.getLengthUnit().isMetric()) {
+-        unitLabel = new JLabel(" " + this.preferences.getLengthUnit().getName());
+-      }
+-
+-      JPanel labelTextFieldPanel = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+-      labelTextFieldPanel.setOpaque(false);
+-
+-      labelTextFieldPanel.add(label);
+-      labelTextFieldPanel.add(textField);
+-      if (unitLabel != null) {
+-        unitLabel.setFont(textField.getFont());
+-        labelTextFieldPanel.add(unitLabel);
+-      }
+-      toolTipPropertiesPanel.add(labelTextFieldPanel, new GridBagConstraints(
+-          0, i, 1, 1, 0, 0, GridBagConstraints.LINE_START, GridBagConstraints.NONE,
+-          new Insets(0, 0, 0, 0), 0, 0));
+-    }
+-
+-    showToolTipComponentAt(toolTipPropertiesPanel, x, y);
+-    // Add a key listener that redispatches events to tool tip text fields
+-    // (don't give focus to tool tip window otherwise plan component window will lose focus)
+-    this.toolTipKeyListener = new KeyListener() {
+-        private int focusedTextFieldIndex;
+-        private JFormattedTextField focusedTextField;
+-
+-        {
+-          // Simulate focus on first text field
+-          setFocusedTextFieldIndex(0);
+-        }
+-
+-        private void setFocusedTextFieldIndex(int textFieldIndex) {
+-          if (this.focusedTextField != null) {
+-            this.focusedTextField.getCaret().setVisible(false);
+-            this.focusedTextField.getCaret().setSelectionVisible(false);
+-            this.focusedTextField.setValue(this.focusedTextField.getValue());
+-          }
+-          this.focusedTextFieldIndex = textFieldIndex;
+-          this.focusedTextField = toolTipEditableTextFields.get(toolTipEditedProperties [textFieldIndex]);
+-          if (this.focusedTextField.getText().length() == 0) {
+-            this.focusedTextField.getCaret().setVisible(false);
+-          } else {
+-            this.focusedTextField.selectAll();
+-          }
+-          this.focusedTextField.getCaret().setSelectionVisible(true);
+-        }
+-
+-        public void keyPressed(KeyEvent ev) {
+-          keyTyped(ev);
+-        }
+-
+-        public void keyReleased(KeyEvent ev) {
+-          if (ev.getKeyCode() != KeyEvent.VK_CONTROL
+-              && ev.getKeyCode() != KeyEvent.VK_ALT) {
+-            // Forward other key events to focused text field (except for Ctrl and Alt key, otherwise InputMap won't receive it)
+-            KeyboardFocusManager.getCurrentKeyboardFocusManager().redispatchEvent(this.focusedTextField, ev);
+-          }
+-        }
+-
+-        public void keyTyped(KeyEvent ev) {
+-          Set<AWTKeyStroke> forwardKeys = this.focusedTextField.getFocusTraversalKeys(
+-              KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS);
+-          if (forwardKeys.contains(AWTKeyStroke.getAWTKeyStrokeForEvent(ev))
+-              || ev.getKeyCode() == KeyEvent.VK_DOWN) {
+-            setFocusedTextFieldIndex((this.focusedTextFieldIndex + 1) % toolTipEditedProperties.length);
+-            ev.consume();
+-          } else {
+-            Set<AWTKeyStroke> backwardKeys = this.focusedTextField.getFocusTraversalKeys(
+-                KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS);
+-            if (backwardKeys.contains(AWTKeyStroke.getAWTKeyStrokeForEvent(ev))
+-                || ev.getKeyCode() == KeyEvent.VK_UP) {
+-              setFocusedTextFieldIndex((this.focusedTextFieldIndex - 1 + toolTipEditedProperties.length) % toolTipEditedProperties.length);
+-              ev.consume();
+-            } else if ((ev.getKeyCode() == KeyEvent.VK_HOME
+-                          || ev.getKeyCode() == KeyEvent.VK_END)
+-                       && OperatingSystem.isMacOSX()
+-                       && !OperatingSystem.isMacOSXLeopardOrSuperior()) {
+-              // Support Home and End keys under Mac OS X Tiger
+-              if (ev.getKeyCode() == KeyEvent.VK_HOME) {
+-                focusedTextField.setCaretPosition(0);
+-              } else if (ev.getKeyCode() == KeyEvent.VK_END) {
+-                focusedTextField.setCaretPosition(focusedTextField.getText().length());
+-              }
+-              ev.consume();
+-            } else if (ev.getKeyCode() != KeyEvent.VK_ESCAPE
+-                       && ev.getKeyCode() != KeyEvent.VK_CONTROL
+-                       && ev.getKeyCode() != KeyEvent.VK_ALT) {
+-              // Forward other key events to focused text field (except for Esc key, otherwise InputMap won't receive it)
+-              KeyboardFocusManager.getCurrentKeyboardFocusManager().redispatchEvent(this.focusedTextField, ev);
+-              this.focusedTextField.getCaret().setVisible(true);
+-              toolTipWindow.pack();
+-            }
+-          }
+-        }
+-      };
+-
+-    addKeyListener(this.toolTipKeyListener);
+-    setFocusTraversalKeysEnabled(false);
+-    installEditionKeyboardActions();
+-  }
+-
+-  /**
+-   * Sets the value of a property edited in tool tip.
+-   */
+-  public void setToolTipEditedPropertyValue(PlanController.EditableProperty toolTipEditedProperty,
+-                                           Object toolTipPropertyValue) {
+-    this.toolTipEditableTextFields.get(toolTipEditedProperty).setValue(toolTipPropertyValue);
++    // Disabled to avoid focus stealing on Wayland
++    // Just hide any existing tooltips
++    if (this.toolTipWindow != null) {
++      this.toolTipWindow.setVisible(false);
++    }
++    if (this.toolTipPopup != null) {
++      this.toolTipPopup.hide();
++      this.toolTipPopup = null;
++    }
+@@ -6156,0 +6016,7 @@
++    if (this.toolTipFeedbackLabel != null) {
++      this.toolTipFeedbackLabel.setVisible(false);
++    }
++    if (this.toolTipPopup != null) {
++      this.toolTipPopup.hide();
++      this.toolTipPopup = null;
++    }
+@@ -6159,0 +6026,8 @@
++  }
++
++  /**
++   * Sets the value of a property edited in tool tip.
++   */
++  public void setToolTipEditedPropertyValue(PlanController.EditableProperty toolTipEditedProperty,
++                                           Object toolTipPropertyValue) {
++    this.toolTipEditableTextFields.get(toolTipEditedProperty).setValue(toolTipPropertyValue);
+--- a/src/com/eteks/sweethome3d/tools/OperatingSystem.java
++++ b/src/com/eteks/sweethome3d/tools/OperatingSystem.java
+@@ -90,0 +91,9 @@
++  }
++
++  /**
++   * Returns <code>true</code> if current running on Wayland display server.
++   * @since 7.5
++   */
++  public static boolean isWayland() {
++    String windowManager = System.getProperty("java.awt.graphicsenv");
++    return windowManager != null && windowManager.contains("Wayland");

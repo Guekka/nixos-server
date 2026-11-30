@@ -25,9 +25,6 @@ in {
       dbuser = "nextcloud";
       dbhost = "/run/postgresql";
       dbname = "nextcloud";
-
-      adminuser = "admin";
-      adminpassFile = config.sops.secrets.nextcloud-pass.path;
     };
 
     settings = {
@@ -36,6 +33,8 @@ in {
     };
   };
 
+  # Kept available for manual `nextcloud-occ` admin setup; the NixOS module no
+  # longer bootstraps this account during installation.
   sops.secrets.nextcloud-pass = {
     sopsFile = ./secrets.yaml;
     owner = "nextcloud";

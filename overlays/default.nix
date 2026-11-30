@@ -65,22 +65,11 @@
 
     helix-latest = inputs.helix.packages.${prev.stdenv.hostPlatform.system}.helix;
 
-    sweethome3d.application = prev.sweethome3d.application.overrideAttrs (old: {
-      src = prev.fetchFromGitHub {
-        owner = "NaharEmet";
-        repo = "sweethome3d-7.5-wayland-patch";
-        rev = "v7.5-fixed";
-        hash = "sha256-8sLJTtpvzSgWlJNVPnAbyYGRhDyBqGIUR8ptyNG8xp0=";
-      };
-
-      postFixup =
-        (old.postFixup or "")
-        + ''
-          substituteInPlace $out/bin/sweethome3d \
-            --replace \
-              "-Dsun.java2d.opengl=true" \
-              "-Dsun.java2d.opengl=false"
-        '';
-    });
+    sweethome3d =
+      (prev.sweethome3d.override {
+        enableJava2dOpenGL = false;
+      }).overrideAttrs (old: {
+        patches = (old.patches or []) ++ [../pkgs/patches/sweethome3d-wayland.patch];
+      });
   };
 }

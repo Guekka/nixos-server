@@ -10,6 +10,7 @@ in {
   services.dawarich = {
     enable = true;
     webPort = port;
+    unixSocket = null;
     localDomain = domain;
     environment = {
       PHOTON_API_HOST = "photon.komoot.io";
@@ -18,11 +19,7 @@ in {
     };
   };
   services.nginx.virtualHosts.${domain}.locations."@proxy" = {
-    proxyPass = "http://127.0.0.1:51763";
-
     recommendedProxySettings = lib.mkForce false;
-
-    proxyWebsockets = true;
 
     extraConfig = ''
       proxy_set_header Upgrade $http_upgrade;

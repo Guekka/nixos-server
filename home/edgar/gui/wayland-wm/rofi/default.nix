@@ -36,10 +36,10 @@ in {
     plugins = [
       pkgs.rofi-calc
     ];
-    inherit (waylandCommands) terminal;
-    extraConfig = let
+    settings = let
       baseModes = "drun,filebrowser,ssh,clipboard:${cliphist-rofi-img}";
     in {
+      inherit (waylandCommands) terminal;
       modi = "${baseModes},calc,combi";
       combi-modi = "${baseModes}";
       show-icons = true;

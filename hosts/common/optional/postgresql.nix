@@ -5,7 +5,10 @@
 }: {
   services.postgresql = {
     enable = true;
-    package = pkgs.postgresql_14;
+    # PostgreSQL 14 is removed in NixOS 26.11. PostgreSQL major upgrades
+    # require `pg_upgrade`; migrate the existing /var/lib/postgresql/14 cluster
+    # to 16 before activating this configuration.
+    package = pkgs.postgresql_16;
   };
 
   services.postgresqlBackup = {
