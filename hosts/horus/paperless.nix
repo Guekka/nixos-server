@@ -4,7 +4,7 @@
   ...
 }: let
   port = 53214;
-  virtualHost = "paperless.bizel.fr";
+  virtualHost = "paperless.${config.site.domain}";
 
   postConsumeScript = pkgs.writeShellScript "post-consume.sh" ''
     # paperless sets new files as 700, we want them to be 750 so that nextcloud can read them
@@ -48,7 +48,7 @@ in {
   ];
 
   services.nginx.virtualHosts."${virtualHost}" = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."/".proxyPass = "http://localhost:${toString port}";
   };

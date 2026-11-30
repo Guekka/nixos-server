@@ -5,7 +5,7 @@
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
-  domain = "bookmarks.bizel.fr";
+  domain = "bookmarks.${config.site.domain}";
 in {
   services.karakeep = {
     enable = true;
@@ -30,7 +30,7 @@ in {
       proxyPass = "http://localhost:${toString port}";
       proxyWebsockets = true;
     };
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
   };
 
   environment.persistence."/persist/backup".directories = [

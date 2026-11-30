@@ -8,12 +8,12 @@ in {
       # See https://docs.tandoor.dev/install/manual/#nginx
       GUNICORN_MEDIA = true;
       MEDIA_ROOT = "${dataDir}/media";
-      ALLOWED_HOSTS = "tandoor.bizel.fr";
+      ALLOWED_HOSTS = "tandoor.${config.site.domain}";
     };
   };
 
-  services.nginx.virtualHosts."tandoor.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."tandoor.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString config.services.tandoor-recipes.port}";

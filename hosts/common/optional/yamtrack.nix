@@ -1,7 +1,7 @@
 {config, ...}: let
   port = "8000";
   dataDir = "/var/lib/yamtrack";
-  domain = "track.bizel.fr";
+  domain = "track.${config.site.domain}";
 in {
   services.nginx.virtualHosts.${domain} = {
     locations."/" = {

@@ -1,4 +1,4 @@
-let
+{config, ...}: let
   dataDir = "/var/lib/actualbudget";
   port = 3750;
   version = "26.8.1";
@@ -16,10 +16,10 @@ in {
     volumes = ["${dataDir}/:/data"];
   };
 
-  services.nginx.virtualHosts."actual.bizel.fr" = {
+  services.nginx.virtualHosts."actual.${config.site.domain}" = {
     locations."/".proxyPass = "http://127.0.0.1:${toString port}";
     forceSSL = true;
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
   };
 
   environment.persistence."/persist/backup".directories = [

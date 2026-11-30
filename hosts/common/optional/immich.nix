@@ -4,13 +4,13 @@
   pkgs,
   ...
 }: {
-  services.nginx.virtualHosts."immich.bizel.fr" = {
+  services.nginx.virtualHosts."immich.${config.site.domain}" = {
     extraConfig = ''
       ## Per https://immich.app/docs/administration/reverse-proxy...
       client_max_body_size 50000M;
     '';
 
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     forceSSL = true;
 
     locations."/" = {

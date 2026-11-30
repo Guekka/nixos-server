@@ -1,11 +1,11 @@
-let
+{config, ...}: let
   port = 7852;
 in {
   services.headscale = {
     enable = true;
     inherit port;
     settings = {
-      server_url = "https://headscale.bizel.fr:${toString port}";
+      server_url = "https://headscale.${config.site.domain}:${toString port}";
       dns.base_domain = "guekka.fr";
     };
   };

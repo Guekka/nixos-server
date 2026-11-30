@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.lidarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."lidarr.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."lidarr.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:8686";

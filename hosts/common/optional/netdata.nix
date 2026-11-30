@@ -3,8 +3,8 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."netdata.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."netdata.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:19999";

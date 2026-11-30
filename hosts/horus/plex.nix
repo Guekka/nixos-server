@@ -1,11 +1,11 @@
-{
+{config, ...}: {
   services.plex = {
     enable = true;
   };
 
   # From the wiki
-  services.nginx.virtualHosts."plex.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."plex.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
 
     # http2 can more performant for streaming: https://blog.cloudflare.com/introducing-http2/
@@ -78,8 +78,8 @@
     port = 8907;
   };
 
-  services.nginx.virtualHosts."tautulli.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."tautulli.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
 
     locations."^~ /" = {

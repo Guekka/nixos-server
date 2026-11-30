@@ -1,7 +1,11 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   services.mattermost = {
     enable = true;
-    siteUrl = "https://mattermost.bizel.fr";
+    siteUrl = "https://mattermost.${config.site.domain}";
     preferNixConfig = true;
     plugins = [
       (pkgs.fetchurl {
@@ -11,8 +15,8 @@
     ];
   };
 
-  services.nginx.virtualHosts."mattermost.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."mattermost.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:8065";

@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   services = {
     calibre-web = {
       enable = true;
@@ -18,8 +22,8 @@
     };
   };
 
-  services.nginx.virtualHosts."calibre.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."calibre.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://[::1]:8083";

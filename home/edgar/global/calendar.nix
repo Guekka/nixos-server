@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   accounts.calendar = {
     basePath = ".local/share/calendars";
 
@@ -22,7 +26,7 @@
 
       remote = {
         type = "caldav";
-        url = "https://nc.bizel.fr/remote.php/dav";
+        url = "https://nc.${config.site.domain}/remote.php/dav";
         userName = "edgar";
         passwordCommand = ["${pkgs.bat}/bin/bat" "-p" "/home/edgar/secrets/nextcloud_pass"];
       };
@@ -31,7 +35,7 @@
         enable = true;
         # Thunderbird needs the concrete collection URL; vdirsyncer discovers from the DAV root.
         settings = id: {
-          "calendar.registry.calendar_${id}.uri" = "https://nc.bizel.fr/remote.php/dav/calendars/edgar/personal/";
+          "calendar.registry.calendar_${id}.uri" = "https://nc.${config.site.domain}/remote.php/dav/calendars/edgar/personal/";
         };
       };
     };

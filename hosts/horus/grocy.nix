@@ -5,7 +5,7 @@
 }: {
   services.grocy = {
     enable = true;
-    hostName = "grocy.bizel.fr";
+    hostName = "grocy.${config.site.domain}";
 
     settings = {
       currency = "EUR";
@@ -14,7 +14,7 @@
   };
 
   services.nginx.virtualHosts.${config.services.grocy.hostName} = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     enableACME = lib.mkForce false;
   };
 

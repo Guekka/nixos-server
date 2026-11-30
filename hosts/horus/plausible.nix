@@ -3,14 +3,14 @@
     enable = true;
 
     server = {
-      baseUrl = "https://plausible.bizel.fr";
+      baseUrl = "https://plausible.${config.site.domain}";
       port = 4004;
       secretKeybaseFile = config.sops.secrets.plausibleKey.path;
     };
   };
 
-  services.nginx.virtualHosts."plausible.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."plausible.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString config.services.plausible.server.port}";

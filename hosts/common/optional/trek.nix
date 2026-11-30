@@ -1,7 +1,7 @@
-let
+{config, ...}: let
   dataDir = "/var/lib/trek";
   port = 40173;
-  domain = "trek.bizel.fr";
+  domain = "trek.${config.site.domain}";
 in {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root - -"
@@ -28,7 +28,7 @@ in {
   };
 
   services.nginx.virtualHosts."${domain}" = {
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
     forceSSL = false;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString port}";

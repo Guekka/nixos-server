@@ -1,5 +1,10 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   imports = [
+    ../../../domain.nix
     ./android.nix
     ./backup.nix
     ./home-manager.nix
@@ -58,7 +63,7 @@
 
   # Easy access to my nodes
   networking.extraHosts = ''
-    horus.bizel.fr horus
+    horus.${config.site.domain} horus
     192.168.1.44 hestia
     192.168.1.72 deimos
   '';

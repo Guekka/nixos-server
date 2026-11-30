@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.radarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."radarr.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."radarr.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:7878";

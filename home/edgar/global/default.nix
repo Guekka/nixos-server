@@ -7,6 +7,7 @@
 }: {
   imports =
     [
+      ../../../domain.nix
       ./impermanence.nix
 
       ./atuin.nix

@@ -9,8 +9,8 @@ in {
     adminCredentialsFile = config.sops.secrets.minifluxEnv.path;
   };
 
-  services.nginx.virtualHosts."rss.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."rss.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."/".proxyPass = "http://${host}";
   };

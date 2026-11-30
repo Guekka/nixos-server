@@ -1,7 +1,7 @@
 {config, ...}: {
   services.jitsi-meet = {
     enable = true;
-    hostName = "jitsi.bizel.fr";
+    hostName = "jitsi.${config.site.domain}";
 
     config = {
       prejoinPageEnabled = true;
@@ -11,7 +11,7 @@
 
   services.nginx.virtualHosts.${config.services.jitsi-meet.hostName} = {
     enableACME = false;
-    useACMEHost = "bizel.fr";
+    useACMEHost = config.site.domain;
   };
 
   services.jitsi-videobridge.openFirewall = true;

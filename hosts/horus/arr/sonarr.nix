@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.sonarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."sonarr.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."sonarr.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:8989";

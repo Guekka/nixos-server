@@ -1,10 +1,10 @@
-{
+{config, ...}: {
   services.uptime-kuma = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."status.bizel.fr" = {
-    useACMEHost = "bizel.fr";
+  services.nginx.virtualHosts."status.${config.site.domain}" = {
+    useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:3001";

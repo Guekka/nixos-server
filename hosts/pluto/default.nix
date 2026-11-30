@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   imports = [
     ../common/global
     ../common/optional/acme.nix
@@ -34,7 +38,7 @@
     interfaces.enp6s18.useDHCP = true;
   };
 
-  services.ddclient.domains = ["pluto.bizel.fr"];
+  services.ddclient.domains = ["pluto.${config.site.domain}"];
 
   time.timeZone = "Europe/Amsterdam";
 
