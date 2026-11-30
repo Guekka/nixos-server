@@ -4,6 +4,12 @@
   ...
 }: let
   domain = "netdata.${config.site.domain}";
+  # Pluto's OAuth2-proxy integration creates a location "/" for this vhost.
+  # Keep Horus's existing ^~ / location and merge Pluto's directives by name.
+  rootLocation =
+    if config.networking.hostName == "pluto"
+    then "/"
+    else "^~ /";
   protectVhost = import ../lib/protect-vhost.nix {inherit config lib;};
 in
   lib.mkMerge [
@@ -15,7 +21,7 @@ in
       services.nginx.virtualHosts.${domain} = {
         useACMEHost = config.site.domain;
         forceSSL = true;
-        locations."^~ /" = {
+        locations.${rootLocation} = {
           proxyPass = "http://127.0.0.1:19999";
           basicAuthFile = config.sops.secrets.netdata-password.path;
         };
@@ -46,7 +52,7 @@ in
         })
         {
           # Horus keeps its existing Basic Auth; Pluto uses Kanidm SSO.
-          services.nginx.virtualHosts.${domain}.locations."^~ /".basicAuthFile = lib.mkForce null;
+          services.nginx.virtualHosts.${domain}.locations."/".basicAuthFile = lib.mkForce null;
         }
       ]
     ))

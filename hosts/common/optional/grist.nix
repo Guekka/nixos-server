@@ -32,7 +32,7 @@ in
 
       services.nginx.virtualHosts."${domain}" = {
         useACMEHost = config.site.domain;
-        locations."^~ /" = {
+        locations."/" = {
           proxyPass = "http://localhost:${toString port}";
           proxyWebsockets = true;
         };
