@@ -40,6 +40,8 @@
 
       # some come from https://jvns.ca/blog/2024/02/16/popular-git-config-options/
       core = {
+        sshCommand = "${pkgs.openssh}/bin/ssh";
+
         attributesfile =
           toString
           (pkgs.writeTextFile {
@@ -88,6 +90,8 @@
 
       gpg = {
         format = "ssh";
+
+        ssh.program = "${pkgs.openssh}/bin/ssh-keygen";
       };
 
       help = {
