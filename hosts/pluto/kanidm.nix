@@ -98,7 +98,8 @@ in {
   security.acme.certs."auth.bizel.fr" = {
     domain = "auth.bizel.fr";
     dnsProvider = "cloudflare";
-    dnsPropagationCheck = true;
+    dnsAuthoritativePropagationCheck = true;
+    dnsRecursivePropagationCheck = false;
     credentialFiles.CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare-lego-token.path;
     group = "kanidm";
     reloadServices = ["kanidm.service"];
