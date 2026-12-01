@@ -14,6 +14,9 @@ in {
     environment = {
       TZ = config.time.timeZone;
       APP_ROOT_URL = "https://${domain}";
+      # Native OIDC requires Grist's full edition and an activation key. The
+      # community edition uses a trusted Nginx header, so Grist must stay behind
+      # this proxy and does not provide app-native OIDC for other clients.
       GRIST_FORWARD_AUTH_HEADER = "X-Email";
     };
   };

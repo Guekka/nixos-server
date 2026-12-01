@@ -14,9 +14,6 @@ in {
 
   my.services.kavita = {
     inherit port;
-    # Reader clients use Kavita's API; proxy SSO and mTLS would block them.
-    access.ssoGate.enable = false;
-    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = config.services.kavita.dataDir;

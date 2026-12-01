@@ -88,6 +88,7 @@
       locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
         ${serviceHeaders service}
         ${remoteSsoGateProxyHeaders}
+        ${serviceSsoGateProxyHeaders service}
       '';
     };
 
@@ -139,6 +140,15 @@
       service.access.ssoGate.excludedLocations
     );
 
+  serviceMtlSExcludedLocations = service:
+    lib.listToAttrs (
+      map (
+        location:
+          lib.nameValuePair location (serviceProxyLocationSettings service)
+      )
+      service.access.mTLS.excludedLocations
+    );
+
   serviceHeaders = service:
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
@@ -167,7 +177,7 @@
             ${serviceLocation service} = serviceProxyLocationSettings service;
           };
       }
-      (lib.mkIf (serviceSsoGateEnabled service) {
+      (lib.mkIf (serviceSsoGateEnabled service && ssoGateProviderConfigured) {
         locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
           ${serviceHeaders service}
           ${serviceSsoGateProxyHeaders service}
@@ -176,11 +186,53 @@
       (lib.mkIf (serviceSsoGateEnabled service && service.access.ssoGate.excludedLocations != []) {
         locations = serviceSsoGateExcludedLocations service;
       })
+      (lib.mkIf (service.enable && service.access.mTLS.excludedLocations != []) {
+        locations = serviceMtlSExcludedLocations service;
+      })
       (lib.mkIf (serviceSsoGateEnabled service) {
         locations."@redirectToSsoGateLogin".return = lib.mkForce ssoGateLoginRedirect;
       })
       (remoteSsoGateVirtualHost service)
     ];
+
+  servicePersistence = persistence:
+    lib.mapAttrs (
+      _target: settings:
+        if builtins.isAttrs settings && settings ? directories
+        then
+          settings
+          // {
+            directories =
+              map (
+                directory:
+                  if builtins.isAttrs directory && directory ? user && !(directory ? group)
+                  then directory // {group = directory.user;}
+                  else directory
+              )
+              settings.directories;
+          }
+        else settings
+    )
+    persistence;
+
+  serviceOidcClients =
+    lib.filterAttrs (_name: service: service.oidc != null) config.my.services;
+
+  serviceSsoGroups =
+    lib.concatMap (
+      service:
+        lib.optionals (service.access.ssoGate.allowedGroups != null)
+        service.access.ssoGate.allowedGroups
+    )
+    (lib.attrValues config.my.services);
+
+  oidcScopeGroups =
+    lib.concatMap (
+      client: lib.attrNames (client.scopeMaps or {})
+    )
+    (lib.attrValues config.services.kanidm.provision.systems.oauth2);
+
+  kanidmProvisionGroups = lib.unique (serviceSsoGroups ++ oidcScopeGroups);
 in {
   options.my.nginxProxy.ssoGate = {
     authUrl = lib.mkOption {
@@ -217,6 +269,12 @@ in {
   options.my.services = lib.mkOption {
     type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
       options = {
+        enable = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+          description = "Create this app's Nginx ingress and persistence entries.";
+        };
+
         subdomain = lib.mkOption {
           type = lib.types.str;
           default = name;
@@ -332,9 +390,21 @@ in {
                 default = true;
                 description = "Require a verified client certificate when a client CA bundle is configured.";
               };
+
+              mTLS.excludedLocations = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [];
+                description = "Nginx URL prefixes that do not require a client certificate.";
+              };
             };
           };
           default = {};
+        };
+
+        oidc = lib.mkOption {
+          type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+          default = null;
+          description = "Kanidm OAuth2 client configuration for this app.";
         };
 
         nginx = lib.mkOption {
@@ -359,7 +429,7 @@ in {
       lib.mapAttrs' (
         _name: service: lib.nameValuePair (serviceHostname service) (serviceVirtualHost service)
       )
-      config.my.services;
+      (lib.filterAttrs (_name: service: service.enable) config.my.services);
     services.oauth2-proxy.nginx.virtualHosts = lib.mkIf ssoGateProviderConfigured (
       lib.mapAttrs' (
         _name: service:
@@ -367,7 +437,7 @@ in {
             allowed_groups = service.access.ssoGate.allowedGroups;
           }
       )
-      (lib.filterAttrs (_name: service: service.access.ssoGate.enable) config.my.services)
+      (lib.filterAttrs (_name: service: service.enable && service.access.ssoGate.enable) config.my.services)
     );
     assertions =
       lib.mapAttrsToList (
@@ -375,12 +445,20 @@ in {
           assertion =
             (service.access.ssoGate.excludedLocations
               == []
-              || (serviceSsoGateEnabled service && serviceUpstream service != null))
+              || serviceSsoGateEnabled service)
             && (service.access.ssoGate.proxyHeaders == {} || serviceSsoGateEnabled service);
-          message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate and upstream.";
+          message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate.";
         }
       )
-      config.my.services;
-    environment.persistence = lib.mkMerge (lib.mapAttrsToList (_name: service: service.persistence) config.my.services);
+      (lib.filterAttrs (_name: service: service.enable) config.my.services);
+    environment.persistence = lib.mkMerge (lib.mapAttrsToList (_name: service: servicePersistence service.persistence) (lib.filterAttrs (_name: service: service.enable) config.my.services));
+
+    services.kanidm.provision.systems.oauth2 = lib.mkIf config.services.kanidm.provision.enable (
+      lib.mapAttrs (_name: service: service.oidc) serviceOidcClients
+    );
+
+    services.kanidm.provision.groups = lib.mkIf config.services.kanidm.provision.enable (
+      lib.genAttrs kanidmProvisionGroups (_group: {overwriteMembers = false;})
+    );
   };
 }

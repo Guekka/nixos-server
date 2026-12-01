@@ -1,7 +1,7 @@
 # Server security model
 
-Classify every app by its users and clients. An Internet-facing URL does not
-mean anonymous access.
+Record who uses each app and how they connect. A public URL does not mean
+public access.
 
 ## Defaults
 
@@ -48,7 +48,9 @@ authentication.
   The gate and mTLS default to on per app; they need a host auth endpoint and
   client CA bundle respectively.
 - The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
-- mTLS stays inactive until the host configures
-  `my.nginxProxy.mTLS.caBundle`.
-- Nginx mTLS protects direct TLS connections. Pluto's Cloudflare Tunnel sends
-  HTTP to Nginx, so mTLS must run at Cloudflare or the Tunnel must be bypassed.
+- Horus uses Nginx mTLS with the [client CA bundle](../certs/mtls-client-ca.pem).
+  Other hosts need a client CA bundle before Nginx mTLS becomes active.
+- Pluto's Cloudflare Tunnel can be paired with mTLS enforced by Cloudflare
+  Access. It forwards HTTP to Nginx, so Nginx cannot verify client certificates.
+  This wrapper configures Nginx mTLS only; it does not configure Cloudflare
+  Access.

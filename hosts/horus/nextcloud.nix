@@ -63,9 +63,20 @@ in {
 
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;
-    # Desktop and mobile sync clients cannot use the proxy SSO flow or mTLS.
-    access.ssoGate.enable = false;
-    access.mTLS.enable = false;
+    access.ssoGate.excludedLocations = [
+      "/remote.php/dav"
+      "/remote.php/webdav"
+      "/public.php/webdav"
+      "/.well-known/caldav"
+      "/.well-known/carddav"
+    ];
+    access.mTLS.excludedLocations = [
+      "/remote.php/dav"
+      "/remote.php/webdav"
+      "/public.php/webdav"
+      "/.well-known/caldav"
+      "/.well-known/carddav"
+    ];
     persistence."/persist/backup".directories = [
       {
         directory = appDir;

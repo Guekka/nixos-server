@@ -12,7 +12,6 @@
       {
         directory = "/var/lib/gokapi";
         user = "gokapi";
-        group = "gokapi";
       }
     ];
   };

@@ -4,21 +4,6 @@
   pkgs,
   ...
 }: {
-  services.kanidm.provision.systems.oauth2.immich = {
-    displayName = "Immich";
-    originLanding = "https://immich.${config.site.domain}";
-    originUrl = [
-      "https://immich.${config.site.domain}/auth/login"
-      "https://immich.${config.site.domain}/user-settings"
-      "app.immich:///oauth-callback"
-    ];
-    basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
-    scopeMaps = {
-      immich_users = ["email" "openid" "profile"];
-      web_app_users = ["email" "openid" "profile"];
-    };
-  };
-
   sops.secrets.immich-oauth-client-secret = {
     key = "immich-oauth-client-secret";
     sopsFile = ../../pluto/secrets.yaml;
@@ -33,6 +18,20 @@
   my.services.immich = {
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
     proxyWebsockets = true;
+    oidc = {
+      displayName = "Immich";
+      originLanding = "https://immich.${config.site.domain}";
+      originUrl = [
+        "https://immich.${config.site.domain}/auth/login"
+        "https://immich.${config.site.domain}/user-settings"
+        "app.immich:///oauth-callback"
+      ];
+      basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
+      scopeMaps = {
+        immich_users = ["email" "openid" "profile"];
+        web_app_users = ["email" "openid" "profile"];
+      };
+    };
     # Mobile flows use native OAuth; proxy SSO and mTLS would block the clients.
     access.ssoGate.enable = false;
     access.mTLS.enable = false;

@@ -17,14 +17,14 @@ in {
   };
   my.services.dawarich = {
     subdomain = "location";
+    inherit port;
     location = "@proxy";
     proxyWebsockets = true;
-    # Keep Dawarich's static assets and backend route behind the shared wrapper.
+    # The wrapper supplies the proxy headers and serves Dawarich's static assets.
     nginx = {
       root = "${config.services.dawarich.package}/public/";
       locations."/".tryFiles = "$uri @proxy";
     };
-    # Location upload clients use app tokens and cannot use browser SSO or mTLS.
     access.ssoGate.enable = false;
     access.mTLS.enable = false;
 

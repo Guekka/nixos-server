@@ -50,19 +50,11 @@ in {
     provision = {
       enable = true;
       idmAdminPasswordFile = config.sops.secrets.kanidm-idm-admin-password.path;
-
-      # Use web_app_users for broad access; immich_users grants Immich-only access.
-      groups.immich_users.overwriteMembers = false;
-
-      # Add a user here for access to browser apps and Immich's native OIDC client.
-      groups.web_app_users.overwriteMembers = false;
-      groups.paperless_admins.overwriteMembers = false;
-      groups.grist_users.overwriteMembers = false;
-      groups.karakeep_users.overwriteMembers = false;
     };
   };
 
-  # Give Kanidm its own certificate key instead of access to the shared wildcard key.
+  # A separate key limits the damage from a Kanidm compromise; Nginx does not
+  # need access to the wildcard certificate's private key.
   security.acme.certs.${authDomain} = {
     domain = authDomain;
     dnsProvider = "cloudflare";

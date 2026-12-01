@@ -1,19 +1,14 @@
-{config, ...}: {
+_: {
   my.services.files = {
     subdomain = "files";
-    # Public files stay public; the private path keeps its own Basic Auth.
-    access.ssoGate.enable = false;
+    # Public downloads stay open; only the private directory uses the SSO gate.
+    location = "^~ /private/";
+    access.ssoGate.excludedLocations = ["/"];
     access.mTLS.enable = false;
     nginx = {
       root = "/var/www/files";
-      locations."/private/".basicAuthFile = config.sops.secrets.webServerPrivatePass.path;
+      locations."/".tryFiles = "$uri $uri/ =404";
     };
     persistence."/persist/backup".directories = ["/var/www/files"];
-  };
-
-  sops.secrets.webServerPrivatePass = {
-    sopsFile = ./secrets.yaml;
-    owner = "nginx";
-    group = "nginx";
   };
 }

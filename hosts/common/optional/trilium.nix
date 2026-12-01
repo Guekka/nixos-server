@@ -10,9 +10,6 @@ in {
   my.services.trilium = {
     inherit port;
     proxyWebsockets = true;
-    # Mobile and desktop sync clients cannot use browser SSO or mTLS.
-    access.ssoGate.enable = false;
-    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

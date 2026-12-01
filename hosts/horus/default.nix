@@ -32,7 +32,9 @@
     ./wiki-js.nix
   ];
 
-  # Resolve the shared SSO gate through Tailscale and keep checks off Cloudflare.
+  # Reach oauth2-proxy on Pluto over Tailscale for auth subrequests. The resolver
+  # resolves Pluto's MagicDNS name at request time; browser login redirects use
+  # the public Netdata URL. Horus keeps auth checks on the tailnet path.
   my.nginxProxy.ssoGate = {
     authUrl = "http://$sso_gate_auth_host:4180/oauth2/auth";
     loginUrl = "https://netdata.${config.site.domain}/oauth2/start";
@@ -40,6 +42,11 @@
     resolver = "100.100.100.100";
   };
 
+  # Horus has direct HTTPS ingress, so Nginx can verify user client certificates.
+  my.nginxProxy.mTLS.caBundle = "${../../certs/mtls-client-ca.pem}";
+
+  # Order Nginx after Tailscale so the tailnet DNS resolver is ready when SSO
+  # auth subrequests begin.
   systemd.services.nginx.after = ["tailscaled.service"];
 
   networking = {
