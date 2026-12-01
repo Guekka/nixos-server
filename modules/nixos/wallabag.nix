@@ -159,13 +159,12 @@ in {
 
     my.services.wallabag = {
       hostname = cfg.domain;
+      headers = {
+        X-Frame-Options = "SAMEORIGIN";
+        X-XSS-Protection = "1; mode=block";
+      };
       nginx = {
         root = "${wallabag}/web";
-        extraConfig = ''
-          add_header X-Frame-Options SAMEORIGIN;
-          add_header X-Content-Type-Options nosniff;
-          add_header X-XSS-Protection "1; mode=block";
-        '';
         locations = {
           "/".extraConfig = "try_files $uri /app.php$is_args$args;";
           "/assets".root = "${wallabag}/app/web";

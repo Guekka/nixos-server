@@ -98,7 +98,11 @@ in {
 
         headers = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
-          default = {};
+          default = {
+            Referrer-Policy = "strict-origin-when-cross-origin";
+            Strict-Transport-Security = "max-age=31536000";
+            X-Content-Type-Options = "nosniff";
+          };
           description = "Response headers added to the virtual host.";
         };
 
