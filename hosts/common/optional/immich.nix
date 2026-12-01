@@ -4,6 +4,32 @@
   pkgs,
   ...
 }: {
+  services.kanidm.provision.systems.oauth2.immich = {
+    displayName = "Immich";
+    originLanding = "https://immich.${config.site.domain}";
+    originUrl = [
+      "https://immich.${config.site.domain}/auth/login"
+      "https://immich.${config.site.domain}/user-settings"
+      "app.immich:///oauth-callback"
+    ];
+    basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
+    scopeMaps = {
+      immich_users = ["email" "openid" "profile"];
+      web_app_users = ["email" "openid" "profile"];
+    };
+  };
+
+  sops.secrets.immich-oauth-client-secret = {
+    key = "immich-oauth-client-secret";
+    sopsFile = ../../pluto/secrets.yaml;
+    format = "yaml";
+    owner = "root";
+    group = "oidc-clients";
+    mode = "0440";
+  };
+
+  users.users.immich.extraGroups = ["oidc-clients"];
+
   my.services.immich = {
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
     proxyWebsockets = true;

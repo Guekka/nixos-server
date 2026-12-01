@@ -7,6 +7,18 @@
   dataDir = "/var/lib/karakeep";
   domain = "bookmarks.${config.site.domain}";
 in {
+  services.kanidm.provision.systems.oauth2.karakeep = {
+    displayName = "Karakeep";
+    originLanding = "https://bookmarks.${config.site.domain}";
+    originUrl = ["https://bookmarks.${config.site.domain}/api/auth/callback/custom"];
+    # Karakeep supports public OIDC clients with PKCE, so it does not need a client secret.
+    public = true;
+    scopeMaps = {
+      karakeep_users = ["email" "openid" "profile"];
+      web_app_users = ["email" "openid" "profile"];
+    };
+  };
+
   services.karakeep = {
     enable = true;
     package = pkgs.unstable.karakeep; # build failure on 26.05

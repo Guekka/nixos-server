@@ -59,46 +59,6 @@ in {
       groups.paperless_admins.overwriteMembers = false;
       groups.grist_users.overwriteMembers = false;
       groups.karakeep_users.overwriteMembers = false;
-
-      systems.oauth2.immich = {
-        displayName = "Immich";
-        originLanding = "https://immich.${config.site.domain}";
-        originUrl = [
-          "https://immich.${config.site.domain}/auth/login"
-          "https://immich.${config.site.domain}/user-settings"
-          "app.immich:///oauth-callback"
-        ];
-        basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
-        scopeMaps = {
-          immich_users = ["email" "openid" "profile"];
-          web_app_users = ["email" "openid" "profile"];
-        };
-      };
-
-      systems.oauth2.karakeep = {
-        displayName = "Karakeep";
-        originLanding = "https://bookmarks.${config.site.domain}";
-        originUrl = ["https://bookmarks.${config.site.domain}/api/auth/callback/custom"];
-        # Karakeep supports public OIDC clients with PKCE, so it does not need a client secret.
-        public = true;
-        scopeMaps = {
-          karakeep_users = ["email" "openid" "profile"];
-          web_app_users = ["email" "openid" "profile"];
-        };
-      };
-
-      systems.oauth2.netdata = {
-        displayName = "Netdata";
-        originLanding = "https://netdata.${config.site.domain}";
-        originUrl = ["https://netdata.${config.site.domain}/oauth2/callback"];
-        basicSecretFile = config.sops.secrets.kanidm-netdata-oauth-client-secret.path;
-        scopeMaps = {
-          web_app_users = ["email" "groups_name" "openid" "profile"];
-          paperless_admins = ["email" "groups_name" "openid" "profile"];
-          grist_users = ["email" "groups_name" "openid" "profile"];
-          karakeep_users = ["email" "groups_name" "openid" "profile"];
-        };
-      };
     };
   };
 
@@ -184,20 +144,10 @@ in {
       group = "root";
       mode = "0400";
     };
-
-    immich-oauth-client-secret = {
-      key = "immich-oauth-client-secret";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "root";
-      group = "oidc-clients";
-      mode = "0440";
-    };
   };
 
   users.groups.oidc-clients = {};
   users.users.kanidm.extraGroups = ["oidc-clients"];
-  users.users.immich.extraGroups = ["oidc-clients"];
 
   my.services.kanidm.persistence."/persist/backup".directories = [
     {

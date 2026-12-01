@@ -5,6 +5,20 @@
 }: let
   authDomain = "netdata.${config.site.domain}";
 in {
+  # This is OAuth2 Proxy's OIDC client for the shared reverse-proxy SSO gate.
+  services.kanidm.provision.systems.oauth2.netdata = {
+    displayName = "Netdata";
+    originLanding = "https://${authDomain}";
+    originUrl = ["https://${authDomain}/oauth2/callback"];
+    basicSecretFile = config.sops.secrets.kanidm-netdata-oauth-client-secret.path;
+    scopeMaps = {
+      web_app_users = ["email" "groups_name" "openid" "profile"];
+      paperless_admins = ["email" "groups_name" "openid" "profile"];
+      grist_users = ["email" "groups_name" "openid" "profile"];
+      karakeep_users = ["email" "groups_name" "openid" "profile"];
+    };
+  };
+
   services.oauth2-proxy = {
     enable = true;
     httpAddress = "http://0.0.0.0:4180";
