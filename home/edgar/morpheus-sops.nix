@@ -19,6 +19,7 @@ in {
     };
     secrets = {
       "ar-password" = {};
+      "pingid-unlock-code" = {};
     };
   };
 
