@@ -41,7 +41,6 @@ in {
   };
 
   sops.secrets.sharry-config = {
-    sopsFile = ../../horus/secrets.yaml;
     owner = "sharry";
   };
 }

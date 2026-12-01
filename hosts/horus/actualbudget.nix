@@ -1,5 +1,8 @@
 {
-  imports = [../common/optional/actualbudget.nix];
+  imports = [
+    ../common/oidc-clients/actualbudget.nix
+    ../common/optional/actualbudget.nix
+  ];
 
   my.services.actualbudget.enable = true;
 

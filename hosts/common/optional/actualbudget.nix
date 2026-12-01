@@ -12,22 +12,10 @@
   authDomain = "auth.${config.site.domain}";
 in {
   my.services.actualbudget = {
-    # Pluto imports this module to provision Kanidm's client; Horus enables the
-    # Actual Budget service explicitly.
     enable = lib.mkDefault false;
     user = "actualbudget";
     subdomain = "actual";
     inherit port;
-    oidc = {
-      displayName = "Actual Budget";
-      originLanding = "https://${domain}";
-      originUrl = ["https://${domain}/openid/callback"];
-      basicSecretFile = config.sops.secrets.${clientSecret}.path;
-      scopeMaps = {
-        actualbudget_users = ["email" "groups_name" "openid" "profile"];
-        web_app_users = ["email" "groups_name" "openid" "profile"];
-      };
-    };
     # Native clients use Actual's OIDC flow and app API; a proxy gate or client
     # certificate would block those requests.
     access.ssoGate.enable = false;

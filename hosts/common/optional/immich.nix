@@ -6,7 +6,6 @@
 }: {
   sops.secrets.immich-oauth-client-secret = {
     key = "immich-oauth-client-secret";
-    sopsFile = ../../pluto/secrets.yaml;
     format = "yaml";
     owner = "root";
     group = "oidc-clients";

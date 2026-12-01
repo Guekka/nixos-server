@@ -1,5 +1,8 @@
 {
-  imports = [../common/optional/paperless.nix];
+  imports = [
+    ../common/oidc-clients/paperless.nix
+    ../common/optional/paperless.nix
+  ];
 
   services.paperless = {
     enable = true;

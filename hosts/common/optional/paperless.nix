@@ -41,16 +41,6 @@ in {
       my.services.paperless = {
         enable = config.services.paperless.enable;
         user = "paperless";
-        oidc = {
-          displayName = "Paperless-ngx";
-          originLanding = "https://${virtualHost}";
-          originUrl = ["https://${virtualHost}/accounts/oidc/${providerId}/login/callback/"];
-          basicSecretFile = config.sops.secrets.${clientSecret}.path;
-          scopeMaps = {
-            paperless_admins = ["email" "groups_name" "openid" "profile"];
-            web_app_users = ["email" "groups_name" "openid" "profile"];
-          };
-        };
         access.ssoGate = {
           allowWebAppUsers = false;
           allowedGroups = ["paperless_admins"];

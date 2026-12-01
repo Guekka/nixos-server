@@ -57,7 +57,6 @@ in {
 
   sops.secrets.${clientSecret} = {
     key = clientSecret;
-    sopsFile = ../../pluto/secrets.yaml;
     format = "yaml";
     owner = "kanidm";
     group = "kanidm";
