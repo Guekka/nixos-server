@@ -15,6 +15,7 @@
 in {
   imports = [
     ./morpheus-sops.nix
+    ./optional/tailscale.nix
     ./global
 
     ./gui
