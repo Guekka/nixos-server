@@ -143,7 +143,7 @@ in {
               mTLS.enable = lib.mkOption {
                 type = lib.types.bool;
                 default = true;
-                description = "Reserved for mTLS enforcement; currently has no effect.";
+                description = "Require a verified client certificate when a client CA bundle is configured.";
               };
             };
           };

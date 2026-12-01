@@ -49,6 +49,8 @@ in {
 
   my.services.paperless = {
     upstream = "http://localhost:${toString port}";
+    # Mobile clients use app tokens; keep client certificate checks disabled.
+    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = config.services.paperless.dataDir;

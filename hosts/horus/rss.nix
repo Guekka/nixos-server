@@ -11,6 +11,9 @@ in {
 
   my.services.rss = {
     upstream = "http://${host}";
+    # RSS readers fetch feeds outside browser SSO; no client certificates exist.
+    access.sso.enable = false;
+    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/miniflux";

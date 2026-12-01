@@ -14,6 +14,9 @@ in {
 
   my.services.tandoor = {
     port = config.services.tandoor-recipes.port;
+    # Tandoor mobile clients use app API authentication; proxy SSO and mTLS block them.
+    access.sso.enable = false;
+    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

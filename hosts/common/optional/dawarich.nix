@@ -17,6 +17,9 @@ in {
   my.services.dawarich = {
     subdomain = "location";
     location = "@proxy";
+    # Location upload clients use app tokens and cannot use browser SSO or mTLS.
+    access.sso.enable = false;
+    access.mTLS.enable = false;
     recommendedProxySettings = false;
     nginx.locations."@proxy" = {
       extraConfig = ''

@@ -9,7 +9,12 @@
     };
   };
 
-  my.services.plausible.port = config.services.plausible.server.port;
+  my.services.plausible = {
+    port = config.services.plausible.server.port;
+    # Public tracking scripts and visitor events must stay anonymous.
+    access.sso.enable = false;
+    access.mTLS.enable = false;
+  };
 
   environment.etc = {
     # From https://github.com/plausible/hosting/tree/master/clickhouse

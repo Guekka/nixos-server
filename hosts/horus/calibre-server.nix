@@ -20,6 +20,9 @@
 
   my.services.calibre = {
     upstream = "http://[::1]:8083";
+    # Kobo sync and ebook clients use direct endpoints; proxy SSO and mTLS block them.
+    access.sso.enable = false;
+    access.mTLS.enable = false;
     nginx.locations."^~ /".extraConfig = ''
       # fix kobo sync
       proxy_busy_buffers_size   1024k;
