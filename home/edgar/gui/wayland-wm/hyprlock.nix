@@ -6,7 +6,35 @@
 }: let
   hyprlockPackage =
     if config.myHome.nonNixos.enable
-    then
+    then let
+      hyprlockLibraryPath =
+        pkgs.runCommand "hyprlock-library-path" {
+          nativeBuildInputs = [pkgs.patchelf];
+        } ''
+          mkdir -p "$out/lib"
+          addLibraryDir() {
+            for library in "$1"/*.so*; do
+              [ -e "$library" ] || continue
+              libraryName="''${library##*/}"
+              if [ ! -e "$out/lib/$libraryName" ]; then
+                ln -s "$library" "$out/lib/$libraryName"
+              fi
+            done
+          }
+
+          rpath="$(${pkgs.patchelf}/bin/patchelf --print-rpath ${pkgs.hyprlock}/bin/hyprlock)"
+          oldIFS="$IFS"
+          IFS=:
+          for libraryDir in $rpath; do
+            addLibraryDir "$libraryDir"
+          done
+          IFS="$oldIFS"
+
+          while IFS= read -r storePath; do
+            addLibraryDir "$storePath/lib"
+          done < ${pkgs.closureInfo {rootPaths = [pkgs.hyprlock];}}/store-paths
+        '';
+    in
       pkgs.writeShellScriptBin "hyprlock" ''
         # Use the host PAM library so the distro's service files and modules work.
         hostLdconfig=""
@@ -32,7 +60,10 @@
           exit 127
         fi
 
-        # Keep helper libraries on the Nix ABI; host library paths can shadow Nix dependencies.
+        # Keep Nix libraries first; host PAM modules then find their dependencies.
+        hostLibraryDir="''${pamLibrary%/*}"
+        export LD_LIBRARY_PATH="${hyprlockLibraryPath}/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}:$hostLibraryDir"
+
         pamDependencies="${pkgs.lib.getLib pkgs.audit}/lib/libaudit.so.1"
         pamDependencies="$pamDependencies:${pkgs.lib.getLib pkgs.libcap_ng}/lib/libcap-ng.so.0"
         export LD_PRELOAD="$pamDependencies:$pamLibrary''${LD_PRELOAD:+:$LD_PRELOAD}"
