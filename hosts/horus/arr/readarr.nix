@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."readarr.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."readarr.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

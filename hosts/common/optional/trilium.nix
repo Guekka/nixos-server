@@ -7,7 +7,7 @@ in {
     inherit dataDir port;
   };
 
-  services.nginx.virtualHosts."trilium.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."trilium.${config.site.domain}" = {
     locations."/" = {
       proxyPass = "http://localhost:${toString port}";
       proxyWebsockets = true;

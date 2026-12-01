@@ -28,7 +28,7 @@ in {
   sops.secrets.stash-jwt.sopsFile = ../secrets.yaml;
   sops.secrets.stash-session-store.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts."sta.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."sta.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

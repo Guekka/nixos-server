@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."netdata.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."netdata.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

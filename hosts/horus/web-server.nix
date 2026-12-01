@@ -1,5 +1,5 @@
 {config, ...}: {
-  services.nginx.virtualHosts."files.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."files.${config.site.domain}" = {
     forceSSL = true;
     useACMEHost = config.site.domain;
     root = "/var/www/files";

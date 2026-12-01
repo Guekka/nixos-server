@@ -28,7 +28,7 @@ in {
     StateDirectoryMode = "0700";
   };
 
-  services.nginx.virtualHosts.${baseUrl} = {
+  services.nginxProxy.virtualHosts.${baseUrl} = {
     useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString port}";

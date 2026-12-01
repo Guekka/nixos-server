@@ -9,7 +9,7 @@
     };
   };
 
-  services.nginx.virtualHosts.${config.services.jitsi-meet.hostName} = {
+  services.nginxProxy.virtualHosts.${config.services.jitsi-meet.hostName} = {
     enableACME = false;
     useACMEHost = config.site.domain;
   };

@@ -16,7 +16,7 @@
     owner = "wallabag";
   };
 
-  services.nginx.virtualHosts."wallabag.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."wallabag.${config.site.domain}" = {
     useACMEHost = config.site.domain;
   };
 

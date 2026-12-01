@@ -18,7 +18,7 @@ in {
       APPLICATION_PROTOCOL = "http";
     };
   };
-  services.nginx.virtualHosts.${domain}.locations."@proxy" = {
+  services.nginxProxy.virtualHosts.${domain}.locations."@proxy" = {
     recommendedProxySettings = lib.mkForce false;
 
     extraConfig = ''

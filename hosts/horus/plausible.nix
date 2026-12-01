@@ -9,7 +9,7 @@
     };
   };
 
-  services.nginx.virtualHosts."plausible.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."plausible.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

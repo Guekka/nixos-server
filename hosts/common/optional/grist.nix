@@ -17,7 +17,7 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."${domain}" = {
+  services.nginxProxy.virtualHosts."${domain}" = {
     useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString port}";

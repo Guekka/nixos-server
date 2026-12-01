@@ -15,7 +15,7 @@
     ];
   };
 
-  services.nginx.virtualHosts."mattermost.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."mattermost.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

@@ -17,7 +17,7 @@ in {
   };
 
   users.users.nginx.extraGroups = ["hedgedoc"];
-  services.nginx.virtualHosts."${url}" = {
+  services.nginxProxy.virtualHosts."${url}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

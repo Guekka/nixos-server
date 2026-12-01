@@ -25,7 +25,7 @@ in {
 
   sops.secrets.karakeep-env.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts.${domain} = {
+  services.nginxProxy.virtualHosts.${domain} = {
     locations."/" = {
       proxyPass = "http://localhost:${toString port}";
       proxyWebsockets = true;

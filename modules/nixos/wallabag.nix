@@ -157,7 +157,7 @@ in {
       createHome = true;
     };
 
-    services.nginx.virtualHosts.${cfg.domain} = {
+    services.nginxProxy.virtualHosts.${cfg.domain} = {
       forceSSL = true;
       root = "${wallabag}/web";
       extraConfig = ''

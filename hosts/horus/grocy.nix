@@ -13,7 +13,7 @@
     };
   };
 
-  services.nginx.virtualHosts.${config.services.grocy.hostName} = {
+  services.nginxProxy.virtualHosts.${config.services.grocy.hostName} = {
     useACMEHost = config.site.domain;
     enableACME = lib.mkForce false;
   };

@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."sonarr.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."sonarr.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

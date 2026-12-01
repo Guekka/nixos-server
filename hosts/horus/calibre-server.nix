@@ -22,7 +22,7 @@
     };
   };
 
-  services.nginx.virtualHosts."calibre.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."calibre.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

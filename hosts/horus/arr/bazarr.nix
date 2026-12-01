@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."bazarr.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."bazarr.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

@@ -12,7 +12,7 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."tandoor.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."tandoor.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

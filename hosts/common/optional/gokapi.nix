@@ -6,7 +6,7 @@
     };
   };
 
-  services.nginx.virtualHosts."gokapi.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."gokapi.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://localhost:${toString config.services.gokapi.environment.GOKAPI_PORT}";

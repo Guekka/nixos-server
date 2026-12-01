@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."radarr.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."radarr.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

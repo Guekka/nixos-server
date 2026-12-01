@@ -3,7 +3,7 @@
   dataDir = "/var/lib/yamtrack";
   domain = "track.${config.site.domain}";
 in {
-  services.nginx.virtualHosts.${domain} = {
+  services.nginxProxy.virtualHosts.${domain} = {
     locations."/" = {
       proxyPass = "http://localhost:${port}";
       proxyWebsockets = true;

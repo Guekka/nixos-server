@@ -16,7 +16,7 @@ in {
     volumes = ["${dataDir}/:/data"];
   };
 
-  services.nginx.virtualHosts."actual.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."actual.${config.site.domain}" = {
     locations."/".proxyPass = "http://127.0.0.1:${toString port}";
     forceSSL = true;
     useACMEHost = config.site.domain;

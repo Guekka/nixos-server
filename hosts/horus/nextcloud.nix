@@ -61,7 +61,7 @@ in {
     after = ["postgresql.service"];
   };
 
-  services.nginx.virtualHosts.${config.services.nextcloud.hostName} = {
+  services.nginxProxy.virtualHosts.${config.services.nextcloud.hostName} = {
     forceSSL = true;
     useACMEHost = config.site.domain;
   };

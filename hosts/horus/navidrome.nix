@@ -6,7 +6,7 @@
     };
   };
 
-  services.nginx.virtualHosts."navidrome.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."navidrome.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

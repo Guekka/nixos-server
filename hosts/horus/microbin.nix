@@ -15,7 +15,7 @@
 
   sops.secrets.microbin-admin.sopsFile = ./secrets.yaml;
 
-  services.nginx.virtualHosts."sp.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."sp.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

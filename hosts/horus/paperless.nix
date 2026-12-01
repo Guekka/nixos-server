@@ -47,7 +47,7 @@ in {
     "L+ ${postConsumeScriptPath} - - - - ${postConsumeScript}"
   ];
 
-  services.nginx.virtualHosts."${virtualHost}" = {
+  services.nginxProxy.virtualHosts."${virtualHost}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."/".proxyPass = "http://localhost:${toString port}";

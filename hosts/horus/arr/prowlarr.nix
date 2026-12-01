@@ -3,7 +3,7 @@
     enable = true;
   };
 
-  services.nginx.virtualHosts."prowlarr.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."prowlarr.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

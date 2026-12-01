@@ -12,7 +12,7 @@ in {
 
   sops.secrets.kavita-token-key.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts."kavita.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."kavita.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     locations."^~ /" = {
       proxyPass = "http://127.0.0.1:${toString port}";

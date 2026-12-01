@@ -4,7 +4,7 @@
   };
 
   # From the wiki
-  services.nginx.virtualHosts."plex.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."plex.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
 
@@ -78,7 +78,7 @@
     port = 8907;
   };
 
-  services.nginx.virtualHosts."tautulli.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."tautulli.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
 

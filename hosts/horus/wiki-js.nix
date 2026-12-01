@@ -11,7 +11,7 @@
     };
   };
 
-  services.nginx.virtualHosts."wiki.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."wiki.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {

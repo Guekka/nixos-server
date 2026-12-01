@@ -27,7 +27,7 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."${domain}" = {
+  services.nginxProxy.virtualHosts."${domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = false;
     locations."^~ /" = {

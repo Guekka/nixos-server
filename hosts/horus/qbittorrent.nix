@@ -22,7 +22,7 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."torrent.${config.site.domain}" = {
+  services.nginxProxy.virtualHosts."torrent.${config.site.domain}" = {
     useACMEHost = config.site.domain;
     forceSSL = true;
     locations."^~ /" = {
