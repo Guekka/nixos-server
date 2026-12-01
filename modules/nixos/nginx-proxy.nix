@@ -192,6 +192,11 @@
           ${serviceSsoGateProxyHeaders service}
         '';
       })
+      (lib.mkIf (serviceSsoGateEnabled service && ssoGateProviderConfigured && serviceLocation service != "/") {
+        # NixOS's OAuth2 Proxy Nginx integration adds Set-Cookie at "/" even
+        # when this app proxies through a custom location.
+        locations."/".extraConfig = lib.mkAfter (serviceHeaders service);
+      })
       (lib.mkIf (serviceSsoGateEnabled service && service.access.ssoGate.excludedLocations != []) {
         locations = serviceSsoGateExcludedLocations service;
       })
