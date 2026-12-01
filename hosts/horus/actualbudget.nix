@@ -1,4 +1,4 @@
-{config, ...}: let
+_: let
   dataDir = "/var/lib/actualbudget";
   port = 3750;
   version = "26.8.1";
@@ -16,17 +16,15 @@ in {
     volumes = ["${dataDir}/:/data"];
   };
 
-  services.nginxProxy.virtualHosts."actual.${config.site.domain}" = {
-    locations."/".proxyPass = "http://127.0.0.1:${toString port}";
-    forceSSL = true;
-    useACMEHost = config.site.domain;
+  my.services.actualbudget = {
+    subdomain = "actual";
+    inherit port;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "actualbudget";
+        group = "actualbudget";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "actualbudget";
-      group = "actualbudget";
-    }
-  ];
 }

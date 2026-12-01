@@ -28,21 +28,17 @@ in {
     StateDirectoryMode = "0700";
   };
 
-  services.nginxProxy.virtualHosts.${baseUrl} = {
-    useACMEHost = config.site.domain;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:${toString port}";
-    };
+  my.services.sharry = {
+    inherit port;
+    persistence."/persist/nobackup".directories = [
+      {
+        directory = "/var/lib/sharry";
+        user = "sharry";
+        group = "sharry";
+        mode = "0700";
+      }
+    ];
   };
-
-  environment.persistence."/persist/nobackup".directories = [
-    {
-      directory = "/var/lib/sharry";
-      user = "sharry";
-      group = "sharry";
-      mode = "0700";
-    }
-  ];
 
   sops.secrets.sharry-config = {
     sopsFile = ../../horus/secrets.yaml;

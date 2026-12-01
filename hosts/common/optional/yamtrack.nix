@@ -3,11 +3,16 @@
   dataDir = "/var/lib/yamtrack";
   domain = "track.${config.site.domain}";
 in {
-  services.nginxProxy.virtualHosts.${domain} = {
-    locations."/" = {
-      proxyPass = "http://localhost:${port}";
-      proxyWebsockets = true;
-    };
+  my.services.yamtrack = {
+    subdomain = "track";
+    upstream = "http://localhost:${port}";
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        mode = "0700";
+      }
+    ];
   };
 
   virtualisation.oci-containers.containers.yamtrack = {
@@ -33,13 +38,4 @@ in {
   services.redis.servers."".enable = true;
 
   sops.secrets.yamtrack.sopsFile = ../secrets.yaml;
-
-  environment.persistence."/persist/backup" = {
-    directories = [
-      {
-        directory = dataDir;
-        mode = "0700";
-      }
-    ];
-  };
 }

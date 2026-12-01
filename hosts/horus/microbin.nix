@@ -15,16 +15,10 @@
 
   sops.secrets.microbin-admin.sopsFile = ./secrets.yaml;
 
-  services.nginxProxy.virtualHosts."sp.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:9345";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.microbin = {
+    subdomain = "sp";
+    port = 9345;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/microbin";
         mode = "0700";

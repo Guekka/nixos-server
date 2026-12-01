@@ -4,19 +4,13 @@
   pkgs,
   ...
 }: {
-  services.nginxProxy.virtualHosts."immich.${config.site.domain}" = {
-    extraConfig = ''
+  my.services.immich = {
+    upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
+    proxyWebsockets = true;
+    nginx.extraConfig = ''
       ## Per https://immich.app/docs/administration/reverse-proxy...
       client_max_body_size 50000M;
     '';
-
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-
-    locations."/" = {
-      proxyPass = "http://${config.services.immich.host}:${toString config.services.immich.port}";
-      proxyWebsockets = true;
-    };
   };
 
   services.immich = {
@@ -257,7 +251,7 @@
     SupplementaryGroups = [config.services.smtp.group];
   };
 
-  environment.persistence."/persist/backup".directories = [
+  my.services.immich.persistence."/persist/backup".directories = [
     {
       directory = config.services.immich.mediaLocation;
       user = "immich";

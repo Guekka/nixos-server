@@ -47,14 +47,9 @@ in {
     "L+ ${postConsumeScriptPath} - - - - ${postConsumeScript}"
   ];
 
-  services.nginxProxy.virtualHosts."${virtualHost}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."/".proxyPass = "http://localhost:${toString port}";
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.paperless = {
+    upstream = "http://localhost:${toString port}";
+    persistence."/persist/backup".directories = [
       {
         directory = config.services.paperless.dataDir;
         mode = "0750";

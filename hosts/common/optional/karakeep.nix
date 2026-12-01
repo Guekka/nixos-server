@@ -25,19 +25,16 @@ in {
 
   sops.secrets.karakeep-env.sopsFile = ../secrets.yaml;
 
-  services.nginxProxy.virtualHosts.${domain} = {
-    locations."/" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
-    useACMEHost = config.site.domain;
+  my.services.karakeep = {
+    subdomain = "bookmarks";
+    upstream = "http://localhost:${toString port}";
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "karakeep";
+        group = "karakeep";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "karakeep";
-      group = "karakeep";
-    }
-  ];
 }

@@ -14,17 +14,11 @@
     PHOTOPRISM_SPONSOR = "true";
   };
 
-  services.nginxProxy.virtualHosts."photo.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://${config.services.photoprism.address}:${toString config.services.photoprism.port}";
-      proxyWebsockets = true;
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.photoprism = {
+    subdomain = "photo";
+    upstream = "http://${config.services.photoprism.address}:${toString config.services.photoprism.port}";
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/photoprism";
         user = "photoprism";

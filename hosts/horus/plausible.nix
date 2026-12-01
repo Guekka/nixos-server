@@ -9,13 +9,7 @@
     };
   };
 
-  services.nginxProxy.virtualHosts."plausible.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:${toString config.services.plausible.server.port}";
-    };
-  };
+  my.services.plausible.port = config.services.plausible.server.port;
 
   environment.etc = {
     # From https://github.com/plausible/hosting/tree/master/clickhouse
@@ -48,22 +42,20 @@
     '';
   };
 
-  environment.persistence."/persist/backup" = {
-    directories = [
-      {
-        directory = "/var/lib/clickhouse";
-        mode = "0750";
-        user = "clickhouse";
-        group = "clickhouse";
-      }
-      {
-        directory = "/var/lib/private/plausible";
-        mode = "0750";
-        user = "plausible";
-        group = "plausible";
-      }
-    ];
-  };
+  my.services.plausible.persistence."/persist/backup".directories = [
+    {
+      directory = "/var/lib/clickhouse";
+      mode = "0750";
+      user = "clickhouse";
+      group = "clickhouse";
+    }
+    {
+      directory = "/var/lib/private/plausible";
+      mode = "0750";
+      user = "plausible";
+      group = "plausible";
+    }
+  ];
 
   sops.secrets = {
     plausibleAdmin = {

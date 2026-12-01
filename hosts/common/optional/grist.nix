@@ -17,20 +17,16 @@ in {
     };
   };
 
-  services.nginxProxy.virtualHosts."${domain}" = {
-    useACMEHost = config.site.domain;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
+  my.services.grist = {
+    inherit port;
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "root";
+        group = "root";
+        mode = "0750";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "root";
-      group = "root";
-      mode = "0750";
-    }
-  ];
 }

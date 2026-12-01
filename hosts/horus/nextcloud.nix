@@ -61,13 +61,9 @@ in {
     after = ["postgresql.service"];
   };
 
-  services.nginxProxy.virtualHosts.${config.services.nextcloud.hostName} = {
-    forceSSL = true;
-    useACMEHost = config.site.domain;
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.nextcloud = {
+    hostname = config.services.nextcloud.hostName;
+    persistence."/persist/backup".directories = [
       {
         directory = appDir;
         user = "nextcloud";

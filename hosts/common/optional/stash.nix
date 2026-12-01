@@ -28,17 +28,11 @@ in {
   sops.secrets.stash-jwt.sopsFile = ../secrets.yaml;
   sops.secrets.stash-session-store.sopsFile = ../secrets.yaml;
 
-  services.nginxProxy.virtualHosts."sta.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:${toString port}";
-      proxyWebsockets = true;
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.stash = {
+    subdomain = "sta";
+    inherit port;
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/stash";
         mode = "0750";

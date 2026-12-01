@@ -157,29 +157,31 @@ in {
       createHome = true;
     };
 
-    services.nginxProxy.virtualHosts.${cfg.domain} = {
-      forceSSL = true;
-      root = "${wallabag}/web";
-      extraConfig = ''
-        add_header X-Frame-Options SAMEORIGIN;
-        add_header X-Content-Type-Options nosniff;
-        add_header X-XSS-Protection "1; mode=block";
-      '';
-      locations = {
-        "/".extraConfig = "try_files $uri /app.php$is_args$args;";
-        "/assets".root = "${wallabag}/app/web";
-        "~ ^/app\\.php(/|$)".extraConfig = ''
-          fastcgi_pass unix:${cfg.socket};
-          include ${config.services.nginx.package}/conf/fastcgi.conf;
-          fastcgi_param PATH_INFO $fastcgi_path_info;
-          fastcgi_param PATH_TRANSLATED $document_root$fastcgi_path_info;
-          fastcgi_param SCRIPT_FILENAME ${wallabag}/web/$fastcgi_script_name;
-          fastcgi_param DOCUMENT_ROOT ${wallabag}/web;
-          fastcgi_param REMOTE_USER $remote_user;
-          fastcgi_read_timeout 120;
-          internal;
+    my.services.wallabag = {
+      hostname = cfg.domain;
+      nginx = {
+        root = "${wallabag}/web";
+        extraConfig = ''
+          add_header X-Frame-Options SAMEORIGIN;
+          add_header X-Content-Type-Options nosniff;
+          add_header X-XSS-Protection "1; mode=block";
         '';
-        "~ /(?!app)\\.php$".extraConfig = "return 404;";
+        locations = {
+          "/".extraConfig = "try_files $uri /app.php$is_args$args;";
+          "/assets".root = "${wallabag}/app/web";
+          "~ ^/app\\.php(/|$)".extraConfig = ''
+            fastcgi_pass unix:${cfg.socket};
+            include ${config.services.nginx.package}/conf/fastcgi.conf;
+            fastcgi_param PATH_INFO $fastcgi_path_info;
+            fastcgi_param PATH_TRANSLATED $document_root$fastcgi_path_info;
+            fastcgi_param SCRIPT_FILENAME ${wallabag}/web/$fastcgi_script_name;
+            fastcgi_param DOCUMENT_ROOT ${wallabag}/web;
+            fastcgi_param REMOTE_USER $remote_user;
+            fastcgi_read_timeout 120;
+            internal;
+          '';
+          "~ /(?!app)\\.php$".extraConfig = "return 404;";
+        };
       };
     };
 

@@ -1,7 +1,6 @@
-{config, ...}: let
+_: let
   dataDir = "/var/lib/trek";
   port = 40173;
-  domain = "trek.${config.site.domain}";
 in {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root - -"
@@ -27,20 +26,16 @@ in {
     };
   };
 
-  services.nginxProxy.virtualHosts."${domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = false;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString port}";
-    };
+  my.services.trek = {
+    upstream = "http://localhost:${toString port}";
+    tls.forceSSL = false;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "root";
+        group = "root";
+        mode = "0750";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "root";
-      group = "root";
-      mode = "0750";
-    }
-  ];
 }

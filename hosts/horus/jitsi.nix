@@ -9,10 +9,7 @@
     };
   };
 
-  services.nginxProxy.virtualHosts.${config.services.jitsi-meet.hostName} = {
-    enableACME = false;
-    useACMEHost = config.site.domain;
-  };
+  my.services.jitsi.hostname = config.services.jitsi-meet.hostName;
 
   services.jitsi-videobridge.openFirewall = true;
 }

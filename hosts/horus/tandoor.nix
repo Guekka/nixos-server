@@ -12,19 +12,14 @@ in {
     };
   };
 
-  services.nginxProxy.virtualHosts."tandoor.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString config.services.tandoor-recipes.port}";
-    };
+  my.services.tandoor = {
+    port = config.services.tandoor-recipes.port;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "tandoor_recipes";
+        group = "tandoor_recipes";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "tandoor_recipes";
-      group = "tandoor_recipes";
-    }
-  ];
 }
