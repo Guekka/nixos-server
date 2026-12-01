@@ -4,6 +4,31 @@
   pkgs,
   ...
 }: {
+  # Cloudflare Tunnel reaches Nginx over loopback HTTP. Keep that origin local
+  # while exposing HTTPS on the network interfaces.
+  services.nginx.defaultListen = [
+    {
+      addr = "127.0.0.1";
+      port = 80;
+      ssl = false;
+    }
+    {
+      addr = "[::1]";
+      port = 80;
+      ssl = false;
+    }
+    {
+      addr = "0.0.0.0";
+      port = 443;
+      ssl = true;
+    }
+    {
+      addr = "[::]";
+      port = 443;
+      ssl = true;
+    }
+  ];
+
   services.cloudflared = {
     enable = true;
     tunnels = {
@@ -54,6 +79,9 @@
       sha256 = "1ad09hijignj6zlqvdjxv7rjj8567z357zfavv201b9vx3ikk7cy";
     });
   in ''
+    # Cloudflared forwards Cloudflare's client IP over a loopback connection.
+    set_real_ip_from 127.0.0.1;
+    set_real_ip_from ::1;
     ${realIpsFromList cfipv4}
     ${realIpsFromList cfipv6}
     real_ip_header CF-Connecting-IP;

@@ -19,7 +19,7 @@
 
   mTLSServicesWithoutTLS =
     lib.filterAttrs (
-      _name: service: !service.tls.forceSSL
+      _name: service: !(service.tls.addSSL || service.tls.forceSSL)
     )
     mTLSServices;
 in {
