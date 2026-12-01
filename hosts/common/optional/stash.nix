@@ -33,7 +33,7 @@ in {
     inherit port;
     proxyWebsockets = true;
     # Stash API clients use app tokens; proxy SSO and mTLS would block them.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {

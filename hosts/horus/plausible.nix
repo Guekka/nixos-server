@@ -11,8 +11,8 @@
 
   my.services.plausible = {
     port = config.services.plausible.server.port;
-    # Public tracking scripts and visitor events must stay anonymous.
-    access.sso.enable = false;
+    # Keep public tracking assets and event ingestion reachable without login.
+    access.ssoGate.excludedLocations = ["/js/" "/api/event"];
     access.mTLS.enable = false;
   };
 

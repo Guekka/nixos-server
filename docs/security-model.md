@@ -43,8 +43,10 @@ authentication.
 
 - App modules declare ingress through one shared wrapper; they do not define
   `services.nginx` hosts or locations directly.
-- The wrapper owns TLS, mTLS, SSO, and proxy setup. Both controls default to on
-  per app; SSO needs a host auth endpoint, and mTLS needs a client CA bundle.
+- The wrapper owns TLS, mTLS, the reverse-proxy SSO gate, and proxy setup.
+  `access.ssoGate` controls only that gate; it does not configure native app OIDC.
+  The gate and mTLS default to on per app; they need a host auth endpoint and
+  client CA bundle respectively.
 - The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
 - mTLS stays inactive until the host configures
   `my.nginxProxy.mTLS.caBundle`.

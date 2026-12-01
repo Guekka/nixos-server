@@ -20,7 +20,7 @@ in {
     subdomain = "actual";
     inherit port;
     # Native mobile clients use Actual's API; proxy SSO and mTLS would block them.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {

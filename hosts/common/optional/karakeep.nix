@@ -14,8 +14,11 @@ in {
       PORT = builtins.toString port;
       DATA_DIR = dataDir;
       NEXTAUTH_URL = "https://${domain}";
-      DISABLE_SIGNUPS = "true";
+      DISABLE_SIGNUPS = "false";
       DISABLE_NEW_RELEASE_CHECK = "true";
+      OAUTH_WELLKNOWN_URL = "https://auth.${config.site.domain}/oauth2/openid/karakeep/.well-known/openid-configuration";
+      OAUTH_CLIENT_ID = "karakeep";
+      OAUTH_PROVIDER_NAME = "Kanidm";
     };
     environmentFile = config.sops.secrets.karakeep-env.path;
   };
@@ -29,6 +32,7 @@ in {
     subdomain = "bookmarks";
     upstream = "http://localhost:${toString port}";
     proxyWebsockets = true;
+    access.ssoGate.allowedGroups = ["web_app_users" "karakeep_users"];
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

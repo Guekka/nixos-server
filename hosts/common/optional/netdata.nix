@@ -1,11 +1,12 @@
-{config, ...}: {
+_: {
   services.netdata = {
     enable = true;
   };
 
   my.services.netdata = {
     port = 19999;
-    nginx.locations."^~ /".basicAuthFile = config.sops.secrets.netdata-password.path;
+    access.ssoGate.enable = true;
+    access.ssoGate.allowedGroups = ["web_app_users"];
     persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/netdata";
@@ -14,11 +15,5 @@
         mode = "0755";
       }
     ];
-  };
-
-  sops.secrets.netdata-password = {
-    sopsFile = ../secrets.yaml;
-    owner = "nginx";
-    group = "nginx";
   };
 }

@@ -49,6 +49,10 @@ in {
 
   my.services.paperless = {
     upstream = "http://localhost:${toString port}";
+    access.ssoGate = {
+      allowedGroups = ["paperless_admins"];
+      excludedLocations = ["/api/"];
+    };
     # Mobile clients use app tokens; keep client certificate checks disabled.
     access.mTLS.enable = false;
     persistence."/persist/backup".directories = [

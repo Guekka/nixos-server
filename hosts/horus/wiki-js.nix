@@ -14,6 +14,7 @@
   my.services.wikiJs = {
     subdomain = "wiki";
     port = config.services.wiki-js.settings.port;
+    access.ssoGate.enable = true;
     persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/wiki-js";

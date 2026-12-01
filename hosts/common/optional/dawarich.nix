@@ -5,6 +5,7 @@
 in {
   services.dawarich = {
     enable = true;
+    configureNginx = false;
     webPort = port;
     unixSocket = null;
     localDomain = domain;
@@ -17,22 +18,15 @@ in {
   my.services.dawarich = {
     subdomain = "location";
     location = "@proxy";
-    # Location upload clients use app tokens and cannot use browser SSO or mTLS.
-    access.sso.enable = false;
-    access.mTLS.enable = false;
-    recommendedProxySettings = false;
-    nginx.locations."@proxy" = {
-      extraConfig = ''
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection $connection_upgrade;
-
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
-      '';
+    proxyWebsockets = true;
+    # Keep Dawarich's static assets and backend route behind the shared wrapper.
+    nginx = {
+      root = "${config.services.dawarich.package}/public/";
+      locations."/".tryFiles = "$uri @proxy";
     };
+    # Location upload clients use app tokens and cannot use browser SSO or mTLS.
+    access.ssoGate.enable = false;
+    access.mTLS.enable = false;
 
     persistence."/persist/backup".directories = [
       {

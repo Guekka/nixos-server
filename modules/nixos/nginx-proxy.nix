@@ -15,27 +15,27 @@
     then "http://127.0.0.1:${toString service.port}"
     else null;
 
-  ssoProviderConfigured = config.services.oauth2-proxy.clientID != null;
+  ssoGateProviderConfigured = config.services.oauth2-proxy.clientID != null;
 
-  serviceSsoEnabled = service:
-    service.access.sso.enable && config.my.nginxProxy.sso.authUrl != null;
+  serviceSsoGateEnabled = service:
+    service.access.ssoGate.enable && config.my.nginxProxy.ssoGate.authUrl != null;
 
-  serviceRemoteSsoEnabled = service:
-    serviceSsoEnabled service && !ssoProviderConfigured;
+  serviceRemoteSsoGateEnabled = service:
+    serviceSsoGateEnabled service && !ssoGateProviderConfigured;
 
   serviceLocation = service:
-    if serviceSsoEnabled service && service.location == "^~ /"
+    if serviceSsoGateEnabled service && service.location == "^~ /"
     then "/"
     else service.location;
 
-  serviceSsoGroupQuery = service: let
-    groups = service.access.sso.allowedGroups;
+  serviceSsoGateGroupQuery = service: let
+    groups = service.access.ssoGate.allowedGroups;
   in
     if groups == null
     then ""
     else "?allowed_groups=${lib.concatStringsSep "," (map lib.escapeURL groups)}";
 
-  remoteSsoProxyHeaders = ''
+  remoteSsoGateProxyHeaders = ''
     auth_request_set $user $upstream_http_x_auth_request_user;
     auth_request_set $email $upstream_http_x_auth_request_email;
     auth_request_set $auth_cookie $upstream_http_set_cookie;
@@ -44,27 +44,27 @@
     add_header Set-Cookie $auth_cookie;
   '';
 
-  ssoLoginRedirect = "307 ${config.my.nginxProxy.sso.loginUrl}?rd=https://$host$request_uri";
+  ssoGateLoginRedirect = "307 ${config.my.nginxProxy.ssoGate.loginUrl}?rd=https://$host$request_uri";
 
-  serviceSsoProxyHeaders = service:
+  serviceSsoGateProxyHeaders = service:
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
         name: value: ''proxy_set_header ${name} "${lib.escape ["\"" "\\"] value}";''
       )
-      service.access.sso.proxyHeaders
+      service.access.ssoGate.proxyHeaders
     );
 
-  remoteSsoVirtualHost = service:
-    lib.mkIf (serviceRemoteSsoEnabled service) {
+  remoteSsoGateVirtualHost = service:
+    lib.mkIf (serviceRemoteSsoGateEnabled service) {
       extraConfig = lib.mkAfter ''
-        ${lib.optionalString (config.my.nginxProxy.sso.resolver != null) "resolver ${config.my.nginxProxy.sso.resolver} valid=30s;"}
-        ${lib.optionalString (config.my.nginxProxy.sso.authHost != null) "set $sso_auth_host ${config.my.nginxProxy.sso.authHost};"}
+        ${lib.optionalString (config.my.nginxProxy.ssoGate.resolver != null) "resolver ${config.my.nginxProxy.ssoGate.resolver} valid=30s;"}
+        ${lib.optionalString (config.my.nginxProxy.ssoGate.authHost != null) "set $sso_gate_auth_host ${config.my.nginxProxy.ssoGate.authHost};"}
         auth_request /oauth2/auth;
-        error_page 401 = @redirectToAuth2ProxyLogin;
+        error_page 401 = @redirectToSsoGateLogin;
       '';
       locations = {
         "= /oauth2/auth" = {
-          proxyPass = "${config.my.nginxProxy.sso.authUrl}${serviceSsoGroupQuery service}";
+          proxyPass = "${config.my.nginxProxy.ssoGate.authUrl}${serviceSsoGateGroupQuery service}";
           extraConfig = ''
             internal;
             auth_request off;
@@ -80,14 +80,14 @@
             proxy_pass_request_body off;
           '';
         };
-        "@redirectToAuth2ProxyLogin" = {
-          return = ssoLoginRedirect;
+        "@redirectToSsoGateLogin" = {
+          return = ssoGateLoginRedirect;
           extraConfig = "auth_request off;";
         };
       };
       locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
         ${serviceHeaders service}
-        ${remoteSsoProxyHeaders}
+        ${remoteSsoGateProxyHeaders}
       '';
     };
 
@@ -120,7 +120,7 @@
       extraConfig = lib.mkAfter cloudflaredProxyHeaders;
     };
 
-  serviceSsoExcludedLocations = service:
+  serviceSsoGateExcludedLocations = service:
     lib.listToAttrs (
       map (
         location:
@@ -136,7 +136,7 @@
             }
           ])
       )
-      service.access.sso.excludedLocations
+      service.access.ssoGate.excludedLocations
     );
 
   serviceHeaders = service:
@@ -167,44 +167,44 @@
             ${serviceLocation service} = serviceProxyLocationSettings service;
           };
       }
-      (lib.mkIf (serviceSsoEnabled service) {
+      (lib.mkIf (serviceSsoGateEnabled service) {
         locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
           ${serviceHeaders service}
-          ${serviceSsoProxyHeaders service}
+          ${serviceSsoGateProxyHeaders service}
         '';
       })
-      (lib.mkIf (serviceSsoEnabled service && service.access.sso.excludedLocations != []) {
-        locations = serviceSsoExcludedLocations service;
+      (lib.mkIf (serviceSsoGateEnabled service && service.access.ssoGate.excludedLocations != []) {
+        locations = serviceSsoGateExcludedLocations service;
       })
-      (lib.mkIf (serviceSsoEnabled service) {
-        locations."@redirectToAuth2ProxyLogin".return = lib.mkForce ssoLoginRedirect;
+      (lib.mkIf (serviceSsoGateEnabled service) {
+        locations."@redirectToSsoGateLogin".return = lib.mkForce ssoGateLoginRedirect;
       })
-      (remoteSsoVirtualHost service)
+      (remoteSsoGateVirtualHost service)
     ];
 in {
-  options.my.nginxProxy.sso = {
+  options.my.nginxProxy.ssoGate = {
     authUrl = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default =
-        if ssoProviderConfigured
+        if ssoGateProviderConfigured
         then "${config.services.oauth2-proxy.httpAddress}/oauth2/auth"
         else null;
-      description = "OAuth2 Proxy authentication endpoint used by protected app virtual hosts.";
+      description = "OAuth2 Proxy authentication endpoint for reverse-proxy SSO gates.";
     };
 
     loginUrl = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default =
-        if ssoProviderConfigured
+        if ssoGateProviderConfigured
         then "https://${config.services.oauth2-proxy.nginx.domain}/oauth2/start"
         else null;
-      description = "OAuth2 Proxy login URL used by protected app virtual hosts.";
+      description = "OAuth2 Proxy login URL for reverse-proxy SSO gates.";
     };
 
     authHost = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      description = "Nginx variable value for a remote OAuth2 Proxy host.";
+      description = "Remote OAuth2 Proxy host used by the reverse-proxy SSO gate.";
     };
 
     resolver = lib.mkOption {
@@ -303,28 +303,28 @@ in {
         access = lib.mkOption {
           type = lib.types.submodule {
             options = {
-              sso.enable = lib.mkOption {
+              ssoGate.enable = lib.mkOption {
                 type = lib.types.bool;
                 default = true;
-                description = "Require OAuth2 Proxy authentication when configured on this host.";
+                description = "Require OAuth2 Proxy authentication at the reverse proxy; this does not configure native app OIDC.";
               };
 
-              sso.allowedGroups = lib.mkOption {
+              ssoGate.allowedGroups = lib.mkOption {
                 type = lib.types.nullOr (lib.types.listOf lib.types.str);
                 default = ["web_app_users"];
-                description = "Kanidm groups allowed through the SSO gate; null allows any authenticated user.";
+                description = "Kanidm groups allowed through the reverse-proxy SSO gate; null allows any authenticated user.";
               };
 
-              sso.excludedLocations = lib.mkOption {
+              ssoGate.excludedLocations = lib.mkOption {
                 type = lib.types.listOf lib.types.str;
                 default = [];
-                description = "Nginx locations that bypass proxy SSO and keep app authentication.";
+                description = "Nginx locations that bypass the SSO gate and keep app authentication.";
               };
 
-              sso.proxyHeaders = lib.mkOption {
+              ssoGate.proxyHeaders = lib.mkOption {
                 type = lib.types.attrsOf lib.types.str;
                 default = {};
-                description = "Headers set from trusted SSO identity on protected upstream requests.";
+                description = "Headers set from the authenticated SSO gate identity on upstream requests.";
               };
 
               mTLS.enable = lib.mkOption {
@@ -360,24 +360,24 @@ in {
         _name: service: lib.nameValuePair (serviceHostname service) (serviceVirtualHost service)
       )
       config.my.services;
-    services.oauth2-proxy.nginx.virtualHosts = lib.mkIf ssoProviderConfigured (
+    services.oauth2-proxy.nginx.virtualHosts = lib.mkIf ssoGateProviderConfigured (
       lib.mapAttrs' (
         _name: service:
           lib.nameValuePair (serviceHostname service) {
-            allowed_groups = service.access.sso.allowedGroups;
+            allowed_groups = service.access.ssoGate.allowedGroups;
           }
       )
-      (lib.filterAttrs (_name: service: service.access.sso.enable) config.my.services)
+      (lib.filterAttrs (_name: service: service.access.ssoGate.enable) config.my.services)
     );
     assertions =
       lib.mapAttrsToList (
         name: service: {
           assertion =
-            (service.access.sso.excludedLocations
+            (service.access.ssoGate.excludedLocations
               == []
-              || (serviceSsoEnabled service && serviceUpstream service != null))
-            && (service.access.sso.proxyHeaders == {} || serviceSsoEnabled service);
-          message = "Nginx SSO exceptions for ${name} require a configured SSO provider and upstream.";
+              || (serviceSsoGateEnabled service && serviceUpstream service != null))
+            && (service.access.ssoGate.proxyHeaders == {} || serviceSsoGateEnabled service);
+          message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate and upstream.";
         }
       )
       config.my.services;

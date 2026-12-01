@@ -64,7 +64,7 @@ in {
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;
     # Desktop and mobile sync clients cannot use the proxy SSO flow or mTLS.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {

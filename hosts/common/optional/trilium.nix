@@ -11,7 +11,7 @@ in {
     inherit port;
     proxyWebsockets = true;
     # Mobile and desktop sync clients cannot use browser SSO or mTLS.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {

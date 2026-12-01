@@ -27,6 +27,8 @@
     ../common/optional/trilium.nix
     ../common/optional/yamtrack.nix
 
+    ./kanidm.nix
+    ./oauth2-proxy.nix
     ./hardware-configuration.nix
   ];
 

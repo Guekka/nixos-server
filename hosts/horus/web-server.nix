@@ -2,7 +2,7 @@
   my.services.files = {
     subdomain = "files";
     # Public files stay public; the private path keeps its own Basic Auth.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     nginx = {
       root = "/var/www/files";

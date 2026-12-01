@@ -20,6 +20,7 @@ in {
   my.services.hedgedoc = {
     upstream = "http://localhost:${toString port}";
     proxyWebsockets = true;
+    access.ssoGate.enable = true;
     persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/hedgedoc";

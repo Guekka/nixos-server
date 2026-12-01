@@ -8,7 +8,7 @@
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
     proxyWebsockets = true;
     # Mobile flows use native OAuth; proxy SSO and mTLS would block the clients.
-    access.sso.enable = false;
+    access.ssoGate.enable = false;
     access.mTLS.enable = false;
     nginx.extraConfig = ''
       ## Per https://immich.app/docs/administration/reverse-proxy...
@@ -156,6 +156,18 @@
       metadata.faces."import" = true;
 
       passwordLogin.enabled = true;
+
+      oauth = {
+        enabled = true;
+        issuerUrl = "https://auth.${config.site.domain}/oauth2/openid/immich";
+        clientId = "immich";
+        clientSecret._secret = config.sops.secrets.immich-oauth-client-secret.path;
+        scope = "openid email profile";
+        signingAlgorithm = "RS256";
+        buttonText = "Sign in with Kanidm";
+        autoRegister = true;
+        autoLaunch = false;
+      };
 
       storageTemplate = {
         enabled = true;

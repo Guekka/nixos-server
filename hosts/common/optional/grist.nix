@@ -14,12 +14,14 @@ in {
     environment = {
       TZ = config.time.timeZone;
       APP_ROOT_URL = "https://${domain}";
+      GRIST_FORWARD_AUTH_HEADER = "X-Email";
     };
   };
 
   my.services.grist = {
     inherit port;
     proxyWebsockets = true;
+    access.ssoGate.allowedGroups = ["web_app_users" "grist_users"];
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

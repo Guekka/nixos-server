@@ -1,4 +1,8 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: {
   imports = [
     ../common/global
     ../common/optional/impermanence/impermanence-disko-horus.nix
@@ -27,6 +31,16 @@
     ./web-server.nix
     ./wiki-js.nix
   ];
+
+  # Resolve the shared SSO gate through Tailscale and keep checks off Cloudflare.
+  my.nginxProxy.ssoGate = {
+    authUrl = "http://$sso_gate_auth_host:4180/oauth2/auth";
+    loginUrl = "https://netdata.${config.site.domain}/oauth2/start";
+    authHost = "pluto";
+    resolver = "100.100.100.100";
+  };
+
+  systemd.services.nginx.after = ["tailscaled.service"];
 
   networking = {
     hostName = "horus";
