@@ -234,11 +234,11 @@
     };
     settings.notifications.smtp = {
       enabled = true;
-      from = "Immich <immich@bizel.fr>";
-      replyTo = "immich@bizel.fr";
+      from = "Immich <immich@${config.site.domain}>";
+      replyTo = "immich@${config.site.domain}";
       transport = {
-        inherit (config.bizel.smtp) host port secure ignoreCert username;
-        password._secret = config.bizel.smtp.passwordFile;
+        inherit (config.services.smtp) host port secure ignoreCert username;
+        password._secret = config.services.smtp.passwordFile;
       };
     };
     environment = {
@@ -254,7 +254,7 @@
   systemd.services.immich-server.serviceConfig = {
     PrivateDevices = lib.mkForce false;
     DeviceAllow = "/dev/dri/renderD128 rwm";
-    SupplementaryGroups = [config.bizel.smtp.group];
+    SupplementaryGroups = [config.services.smtp.group];
   };
 
   environment.persistence."/persist/backup".directories = [
