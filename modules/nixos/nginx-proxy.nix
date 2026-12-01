@@ -44,6 +44,8 @@
     add_header Set-Cookie $auth_cookie;
   '';
 
+  ssoLoginRedirect = "307 ${config.my.nginxProxy.sso.loginUrl}?rd=https://$host$request_uri";
+
   serviceSsoProxyHeaders = service:
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
@@ -79,11 +81,12 @@
           '';
         };
         "@redirectToAuth2ProxyLogin" = {
-          return = "307 ${config.my.nginxProxy.sso.loginUrl}?rd=$scheme://$host$request_uri";
+          return = ssoLoginRedirect;
           extraConfig = "auth_request off;";
         };
       };
       locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
+        ${serviceHeaders service}
         ${remoteSsoProxyHeaders}
       '';
     };
@@ -174,7 +177,7 @@
         locations = serviceSsoExcludedLocations service;
       })
       (lib.mkIf (serviceSsoEnabled service) {
-        locations."@redirectToAuth2ProxyLogin".return = lib.mkForce "307 ${config.my.nginxProxy.sso.loginUrl}?rd=$scheme://$host$request_uri";
+        locations."@redirectToAuth2ProxyLogin".return = lib.mkForce ssoLoginRedirect;
       })
       (remoteSsoVirtualHost service)
     ];
