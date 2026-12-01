@@ -20,6 +20,15 @@
   serviceSsoGateEnabled = service:
     service.access.ssoGate.enable && config.my.nginxProxy.ssoGate.authUrl != null;
 
+  serviceSsoGateAllowedGroups = service:
+    if service.access.ssoGate.allowedGroups == null
+    then null
+    else
+      lib.unique (
+        lib.optionals service.access.ssoGate.allowWebAppUsers ["web_app_users"]
+        ++ service.access.ssoGate.allowedGroups
+      );
+
   serviceRemoteSsoGateEnabled = service:
     serviceSsoGateEnabled service && !ssoGateProviderConfigured;
 
@@ -29,7 +38,7 @@
     else service.location;
 
   serviceSsoGateGroupQuery = service: let
-    groups = service.access.ssoGate.allowedGroups;
+    groups = serviceSsoGateAllowedGroups service;
   in
     if groups == null
     then ""
@@ -195,7 +204,7 @@
       (remoteSsoGateVirtualHost service)
     ];
 
-  servicePersistence = persistence:
+  servicePersistence = service:
     lib.mapAttrs (
       _target: settings:
         if builtins.isAttrs settings && settings ? directories
@@ -205,15 +214,21 @@
             directories =
               map (
                 directory:
-                  if builtins.isAttrs directory && directory ? user && !(directory ? group)
-                  then directory // {group = directory.user;}
+                  if builtins.isAttrs directory
+                  then let
+                    user = directory.user or service.user;
+                    group = directory.group or user;
+                  in
+                    directory
+                    // lib.optionalAttrs (user != null) {inherit user;}
+                    // lib.optionalAttrs (group != null) {inherit group;}
                   else directory
               )
               settings.directories;
           }
         else settings
     )
-    persistence;
+    service.persistence;
 
   serviceOidcClients =
     lib.filterAttrs (_name: service: service.oidc != null) config.my.services;
@@ -221,10 +236,19 @@
   serviceSsoGroups =
     lib.concatMap (
       service:
-        lib.optionals (service.access.ssoGate.allowedGroups != null)
-        service.access.ssoGate.allowedGroups
+        lib.optionals (serviceSsoGateAllowedGroups service != null)
+        (serviceSsoGateAllowedGroups service)
     )
     (lib.attrValues config.my.services);
+
+  serviceOidcClientUsers = lib.unique (
+    lib.mapAttrsToList (_name: service: service.user) (
+      lib.filterAttrs (
+        _name: service: service.enable && service.oidc != null && service.user != null
+      )
+      config.my.services
+    )
+  );
 
   oidcScopeGroups =
     lib.concatMap (
@@ -273,6 +297,12 @@ in {
           type = lib.types.bool;
           default = true;
           description = "Create this app's Nginx ingress and persistence entries.";
+        };
+
+        user = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "System user for this app; used as the default persistence owner and added to oidc-clients when native OIDC is configured.";
         };
 
         subdomain = lib.mkOption {
@@ -369,8 +399,14 @@ in {
 
               ssoGate.allowedGroups = lib.mkOption {
                 type = lib.types.nullOr (lib.types.listOf lib.types.str);
-                default = ["web_app_users"];
-                description = "Kanidm groups allowed through the reverse-proxy SSO gate; null allows any authenticated user.";
+                default = [];
+                description = "App-specific Kanidm groups allowed through the reverse-proxy SSO gate; null allows any authenticated user.";
+              };
+
+              ssoGate.allowWebAppUsers = lib.mkOption {
+                type = lib.types.bool;
+                default = true;
+                description = "Also allow members of the web_app_users group through the reverse-proxy SSO gate.";
               };
 
               ssoGate.excludedLocations = lib.mkOption {
@@ -434,7 +470,7 @@ in {
       lib.mapAttrs' (
         _name: service:
           lib.nameValuePair (serviceHostname service) {
-            allowed_groups = service.access.ssoGate.allowedGroups;
+            allowed_groups = serviceSsoGateAllowedGroups service;
           }
       )
       (lib.filterAttrs (_name: service: service.enable && service.access.ssoGate.enable) config.my.services)
@@ -446,12 +482,20 @@ in {
             (service.access.ssoGate.excludedLocations
               == []
               || serviceSsoGateEnabled service)
-            && (service.access.ssoGate.proxyHeaders == {} || serviceSsoGateEnabled service);
-          message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate.";
+            && (service.access.ssoGate.proxyHeaders == {} || serviceSsoGateEnabled service)
+            && (!serviceSsoGateEnabled service
+              || serviceSsoGateAllowedGroups service == null
+              || serviceSsoGateAllowedGroups service != []);
+          message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate, and an enabled group filter must allow at least one group.";
         }
       )
       (lib.filterAttrs (_name: service: service.enable) config.my.services);
-    environment.persistence = lib.mkMerge (lib.mapAttrsToList (_name: service: servicePersistence service.persistence) (lib.filterAttrs (_name: service: service.enable) config.my.services));
+    environment.persistence = lib.mkMerge (
+      map servicePersistence (lib.attrValues (lib.filterAttrs (_name: service: service.enable) config.my.services))
+    );
+
+    users.groups.oidc-clients = lib.mkIf (serviceOidcClientUsers != []) {};
+    users.users = lib.genAttrs serviceOidcClientUsers (_user: {extraGroups = ["oidc-clients"];});
 
     services.kanidm.provision.systems.oauth2 = lib.mkIf config.services.kanidm.provision.enable (
       lib.mapAttrs (_name: service: service.oidc) serviceOidcClients

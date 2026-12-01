@@ -20,13 +20,23 @@ in {
     inherit port;
     location = "@proxy";
     proxyWebsockets = true;
-    # The wrapper supplies the proxy headers and serves Dawarich's static assets.
+    # The wrapper supplies proxy headers and serves Dawarich's static assets.
     nginx = {
       root = "${config.services.dawarich.package}/public/";
       locations."/".tryFiles = "$uri @proxy";
     };
-    access.ssoGate.enable = false;
-    access.mTLS.enable = false;
+    # Location trackers authenticate with app tokens and cannot use browser
+    # SSO or client certificates. Keep that exception to their ingestion APIs.
+    access.ssoGate.excludedLocations = [
+      "/api/v1/overland/"
+      "/api/v1/owntracks/"
+      "/api/v1/traccar/"
+    ];
+    access.mTLS.excludedLocations = [
+      "/api/v1/overland/"
+      "/api/v1/owntracks/"
+      "/api/v1/traccar/"
+    ];
 
     persistence."/persist/backup".directories = [
       {

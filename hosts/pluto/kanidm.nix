@@ -5,23 +5,16 @@
 }: let
   authDomain = "auth.${config.site.domain}";
   adminDomain = "kanidm-admin.${config.site.domain}";
-  adminSettings = pkgs.writeText "kanidm-admin-production.toml" ''
-    [server]
-    address = "127.0.0.1:4000"
-
-    [frontend]
-    serve_from = "embedded"
-    watch = false
-
-    [kanidm]
-    url = "https://${authDomain}"
-
-    [testcontainer]
-    enabled = false
-
-    [customization]
-    page.enabled = false
-  '';
+  adminSettings = (pkgs.formats.toml {}).generate "kanidm-admin-production.toml" {
+    server.address = "127.0.0.1:4000";
+    frontend = {
+      serve_from = "embedded";
+      watch = false;
+    };
+    kanidm.url = "https://${authDomain}";
+    testcontainer.enabled = false;
+    customization.page.enabled = false;
+  };
 in {
   services.kanidm = {
     # kanidm-admin v1.0.1 supports Kanidm 1.11.x ±1 minor version.
@@ -33,8 +26,8 @@ in {
         bindaddress = "127.0.0.1:8443";
         origin = "https://${authDomain}";
         domain = authDomain;
-        tls_chain = "/var/lib/acme/${authDomain}/fullchain.pem";
-        tls_key = "/var/lib/acme/${authDomain}/key.pem";
+        tls_chain = "/var/lib/acme/${config.site.domain}/fullchain.pem";
+        tls_key = "/var/lib/acme/${config.site.domain}/key.pem";
         log_level = "info";
 
         http_client_address_info."x-forward-for" = ["127.0.0.1"];
@@ -53,17 +46,8 @@ in {
     };
   };
 
-  # A separate key limits the damage from a Kanidm compromise; Nginx does not
-  # need access to the wildcard certificate's private key.
-  security.acme.certs.${authDomain} = {
-    domain = authDomain;
-    dnsProvider = "cloudflare";
-    dnsAuthoritativePropagationCheck = true;
-    dnsRecursivePropagationCheck = false;
-    credentialFiles.CF_DNS_API_TOKEN_FILE = config.sops.secrets.cloudflare-lego-token.path;
-    group = "kanidm";
-    reloadServices = ["kanidm.service"];
-  };
+  # Kanidm shares Nginx's wildcard certificate, so reload it after renewal.
+  security.acme.certs.${config.site.domain}.reloadServices = ["kanidm.service"];
 
   my.services.kanidm = {
     hostname = authDomain;
@@ -139,7 +123,7 @@ in {
   };
 
   users.groups.oidc-clients = {};
-  users.users.kanidm.extraGroups = ["oidc-clients"];
+  users.users.kanidm.extraGroups = ["acme" "oidc-clients"];
 
   my.services.kanidm.persistence."/persist/backup".directories = [
     {

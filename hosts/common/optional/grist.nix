@@ -24,7 +24,10 @@ in {
   my.services.grist = {
     inherit port;
     proxyWebsockets = true;
-    access.ssoGate.allowedGroups = ["web_app_users" "grist_users"];
+    access.ssoGate = {
+      allowWebAppUsers = true;
+      allowedGroups = ["grist_users"];
+    };
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

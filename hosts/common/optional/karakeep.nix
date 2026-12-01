@@ -43,7 +43,10 @@ in {
         web_app_users = ["email" "openid" "profile"];
       };
     };
-    access.ssoGate.allowedGroups = ["web_app_users" "karakeep_users"];
+    access.ssoGate = {
+      allowWebAppUsers = true;
+      allowedGroups = ["karakeep_users"];
+    };
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

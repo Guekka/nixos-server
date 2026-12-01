@@ -48,9 +48,9 @@ authentication.
   The gate and mTLS default to on per app; they need a host auth endpoint and
   client CA bundle respectively.
 - The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
-- Horus uses Nginx mTLS with the [client CA bundle](../certs/mtls-client-ca.pem).
-  Other hosts need a client CA bundle before Nginx mTLS becomes active.
-- Pluto's Cloudflare Tunnel can be paired with mTLS enforced by Cloudflare
-  Access. It forwards HTTP to Nginx, so Nginx cannot verify client certificates.
-  This wrapper configures Nginx mTLS only; it does not configure Cloudflare
-  Access.
+- Use the same client CA bundle on every direct Nginx ingress, so one client
+  certificate works across those servers. Horus uses the
+  [client CA bundle](../certs/mtls-client-ca.pem).
+- Pluto's Cloudflare Tunnel forwards HTTP to Nginx, so Nginx cannot verify
+  client certificates there. Enforce mTLS at Cloudflare Access instead. This
+  wrapper configures Nginx mTLS only; it does not configure Cloudflare Access.

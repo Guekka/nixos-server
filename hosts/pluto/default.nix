@@ -26,10 +26,9 @@
     ../common/optional/trek.nix
     ../common/optional/trilium.nix
     ../common/optional/yamtrack.nix
-    # Import Horus app modules on Pluto so their OIDC clients are provisioned
-    # by Kanidm. Those modules keep the app services disabled on Pluto.
-    ../horus/actualbudget.nix
-    ../horus/paperless.nix
+    ./oidc-clients/actualbudget.nix
+    ./oidc-clients/netdata.nix
+    ./oidc-clients/paperless.nix
 
     ./kanidm.nix
     ./oauth2-proxy.nix

@@ -32,9 +32,8 @@
     ./wiki-js.nix
   ];
 
-  # Reach oauth2-proxy on Pluto over Tailscale for auth subrequests. The resolver
-  # resolves Pluto's MagicDNS name at request time; browser login redirects use
-  # the public Netdata URL. Horus keeps auth checks on the tailnet path.
+  # Horus sends SSO auth checks to oauth2-proxy on Pluto over Tailscale.
+  # Browsers sign in through oauth2-proxy's public Netdata URL.
   my.nginxProxy.ssoGate = {
     authUrl = "http://$sso_gate_auth_host:4180/oauth2/auth";
     loginUrl = "https://netdata.${config.site.domain}/oauth2/start";
@@ -45,8 +44,8 @@
   # Horus has direct HTTPS ingress, so Nginx can verify user client certificates.
   my.nginxProxy.mTLS.caBundle = "${../../certs/mtls-client-ca.pem}";
 
-  # Order Nginx after Tailscale so the tailnet DNS resolver is ready when SSO
-  # auth subrequests begin.
+  # Nginx resolves the variable upstream through Tailscale DNS at request time.
+  # Start it after tailscaled so the resolver is available for auth checks.
   systemd.services.nginx.after = ["tailscaled.service"];
 
   networking = {

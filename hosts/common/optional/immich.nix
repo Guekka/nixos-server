@@ -13,9 +13,8 @@
     mode = "0440";
   };
 
-  users.users.immich.extraGroups = ["oidc-clients"];
-
   my.services.immich = {
+    user = "immich";
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
     proxyWebsockets = true;
     oidc = {
@@ -294,8 +293,6 @@
   my.services.immich.persistence."/persist/backup".directories = [
     {
       directory = config.services.immich.mediaLocation;
-      user = "immich";
-      group = "immich";
       mode = "0750";
     }
   ];

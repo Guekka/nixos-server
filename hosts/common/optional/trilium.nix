@@ -14,7 +14,6 @@ in {
       {
         directory = dataDir;
         user = "trilium";
-        group = "trilium";
       }
     ];
   };
