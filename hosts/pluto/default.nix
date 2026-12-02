@@ -51,10 +51,6 @@
     vim
   ];
 
-  sops.secrets = {
-    pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
-    netdata-oauth-client-secret.sopsFile = ./secrets.yaml;
-    kanidm-netdata-oauth-client-secret.sopsFile = ./secrets.yaml;
-    netdata-oauth-cookie-secret.sopsFile = ./secrets.yaml;
-  };
+  my.netdata.ssoGate.secretSource = ./secrets.yaml;
+  sops.secrets.pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
 }

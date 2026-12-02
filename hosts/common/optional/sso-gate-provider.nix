@@ -1,20 +1,11 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   ssoEndpoint = import ../sso-endpoint.nix config.site.domain;
   authDomain = ssoEndpoint.publicDomain;
 in {
-  imports = [../oidc-clients/netdata.nix];
-
   services.oauth2-proxy = {
     enable = true;
     httpAddress = "http://0.0.0.0:${toString ssoEndpoint.port}";
     provider = "oidc";
-    clientID = "netdata";
-    clientSecretFile = config.sops.secrets.netdata-oauth-client-secret.path;
-    oidcIssuerUrl = "https://auth.${config.site.domain}/oauth2/openid/netdata";
     redirectURL = ssoEndpoint.redirectUrl;
     scope = "openid email profile groups_name";
     upstream = "static://202";
@@ -24,7 +15,6 @@ in {
     setXauthrequest = true;
 
     cookie = {
-      secretFile = config.sops.secrets.netdata-oauth-cookie-secret.path;
       domain = ".${config.site.domain}";
       name = "__Secure-oauth2_proxy";
       secure = true;
@@ -45,45 +35,4 @@ in {
 
   # Remote gate clients check sessions over Tailscale.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ssoEndpoint.port];
-
-  # Cloudflare terminates public TLS before this Nginx instance.
-  my.services.netdata.nginx.locations = {
-    "/oauth2/".extraConfig = lib.mkForce ''
-      auth_request off;
-      proxy_set_header X-Scheme https;
-      proxy_set_header X-Forwarded-Proto https;
-      proxy_set_header X-Auth-Request-Redirect https://${authDomain}$request_uri;
-    '';
-
-    "= /oauth2/auth".extraConfig = lib.mkForce ''
-      auth_request off;
-      proxy_set_header X-Scheme https;
-      proxy_set_header X-Forwarded-Proto https;
-      proxy_set_header Content-Length "";
-      proxy_pass_request_body off;
-    '';
-  };
-
-  sops.secrets = {
-    netdata-oauth-client-secret = {
-      key = "netdata-oauth-client-secret";
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
-      mode = "0400";
-    };
-
-    kanidm-netdata-oauth-client-secret = {
-      key = "netdata-oauth-client-secret";
-      owner = "kanidm";
-      group = "kanidm";
-      mode = "0400";
-    };
-
-    netdata-oauth-cookie-secret = {
-      key = "netdata-oauth-cookie-secret";
-      owner = "oauth2-proxy";
-      group = "oauth2-proxy";
-      mode = "0400";
-    };
-  };
 }
