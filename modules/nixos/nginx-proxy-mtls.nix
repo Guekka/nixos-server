@@ -11,17 +11,10 @@
   caBundle = config.my.nginxProxy.mTLS.caBundle;
   crlFile = config.my.nginxProxy.mTLS.crlFile;
 
-  mTLSServices =
-    lib.filterAttrs (
-      _name: service: service.enable && service.access.mTLS.enable && caBundle != null
-    )
-    config.my.services;
+  mTLSRequired = lib.filterAttrs (_name: service: service.enable && service.access.mTLS.enable) config.my.services;
 
-  mTLSServicesWithoutTLS =
-    lib.filterAttrs (
-      _name: service: !(service.tls.addSSL || service.tls.forceSSL)
-    )
-    mTLSServices;
+  edgeServices = lib.filterAttrs (_name: service: service.enable && service.access.mTLS.cloudflareAccess) config.my.services;
+  mTLSServices = lib.filterAttrs (_name: service: !service.access.mTLS.cloudflareAccess) mTLSRequired;
 
   mTLSServicesWithExemptions =
     lib.filterAttrs (
@@ -70,8 +63,8 @@ in {
   options.my.nginxProxy.mTLS = {
     caBundle = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Client CA bundle for direct Nginx HTTPS ingress; Cloudflare Tunnel requires certificate checks at the edge.";
+      default = "${../../certs/mtls-client-ca.pem}";
+      description = "Client CA bundle for direct Nginx HTTPS ingress.";
     };
 
     crlFile = lib.mkOption {
@@ -90,34 +83,52 @@ in {
   config = {
     services.nginx.appendHttpConfig = lib.mkIf (mTLSServicesWithExemptions != {}) (lib.mkAfter exemptionMaps);
 
-    assertions = [
-      {
-        assertion = mTLSServicesWithoutTLS == {};
-        message = "Nginx mTLS requires TLS for every enabled service: ${lib.concatStringsSep ", " (lib.attrNames mTLSServicesWithoutTLS)}";
-      }
-      {
-        assertion = !(config.services.cloudflared.enable && mTLSServices != {});
-        message = "Nginx cannot verify client certificates behind Cloudflare Tunnel because the tunnel forwards HTTP. Use Cloudflare Access for edge mTLS, or use direct HTTPS ingress.";
-      }
-    ];
+    assertions =
+      lib.mapAttrsToList (name: service: {
+        assertion = !config.services.cloudflared.enable && service.tls.forceSSL && caBundle != null;
+        message = "mTLS for ${name} requires direct HTTPS with HTTP redirected and a client CA bundle, or a declared Cloudflare Access policy.";
+      })
+      mTLSServices
+      ++ lib.mapAttrsToList (name: service: {
+        assertion = config.services.cloudflared.enable && service.access.mTLS.enable && !(service.tls.addSSL || service.tls.forceSSL || service.tls.enableACME) && service.tls.acmeHost == null;
+        message = "Cloudflare Access mTLS for ${name} requires an enabled tunnel, mTLS enabled, and a loopback HTTP origin without TLS or ACME.";
+      })
+      edgeServices;
 
-    services.nginx.virtualHosts =
-      lib.mapAttrs' (
-        _name: service:
-          lib.nameValuePair (serviceHostname service) (lib.mkIf (service.enable && service.access.mTLS.enable && caBundle != null) {
-            extraConfig = lib.mkAfter ''
-              ssl_client_certificate ${caBundle};
-              ssl_verify_client ${
-                if service.access.mTLS.excludedLocations == []
-                then "on"
-                else "optional"
-              };
-              ssl_verify_depth ${toString config.my.nginxProxy.mTLS.verifyDepth};
-              ${lib.optionalString (service.access.mTLS.excludedLocations != []) "if (${nginxVariable (variableName _name)}_reject) { return 403; }"}
-              ${lib.optionalString (crlFile != null) "ssl_crl ${crlFile};"}
-            '';
-          })
+    services.nginx.virtualHosts = lib.mkMerge [
+      (lib.mapAttrs' (_name: service:
+        lib.nameValuePair (serviceHostname service) {
+          listen = lib.mkForce [
+            {
+              addr = "127.0.0.1";
+              port = 80;
+            }
+            {
+              addr = "[::1]";
+              port = 80;
+            }
+          ];
+        })
+      edgeServices)
+      (
+        lib.mapAttrs' (
+          _name: service:
+            lib.nameValuePair (serviceHostname service) (lib.mkIf (caBundle != null) {
+              extraConfig = lib.mkAfter ''
+                ssl_client_certificate ${caBundle};
+                ssl_verify_client ${
+                  if service.access.mTLS.excludedLocations == []
+                  then "on"
+                  else "optional"
+                };
+                ssl_verify_depth ${toString config.my.nginxProxy.mTLS.verifyDepth};
+                ${lib.optionalString (service.access.mTLS.excludedLocations != []) "if (${nginxVariable (variableName _name)}_reject) { return 403; }"}
+                ${lib.optionalString (crlFile != null) "ssl_crl ${crlFile};"}
+              '';
+            })
+        )
+        mTLSServices
       )
-      (lib.filterAttrs (_name: service: service.enable) config.my.services);
+    ];
   };
 }

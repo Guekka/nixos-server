@@ -43,9 +43,6 @@ in {
     inherit (ssoEndpoint) resolver;
   };
 
-  # Horus has direct HTTPS ingress, so Nginx can verify user client certificates.
-  my.nginxProxy.mTLS.caBundle = "${../../certs/mtls-client-ca.pem}";
-
   # Nginx resolves the variable upstream through Tailscale DNS at request time.
   # Start it after tailscaled so the resolver is available for auth checks.
   systemd.services.nginx.after = ["tailscaled.service"];

@@ -45,12 +45,17 @@ authentication.
   `services.nginx` hosts or locations directly.
 - The wrapper owns TLS, mTLS, the reverse-proxy SSO gate, and proxy setup.
   `access.ssoGate` controls only that gate; it does not configure native app OIDC.
-  The gate and mTLS default to on per app; they need a host auth endpoint and
-  client CA bundle respectively.
+  The gate defaults to on per app and needs a host auth endpoint. mTLS defaults
+  to on for direct HTTPS with HTTP redirected.
 - The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
-- Use the same client CA bundle on every direct Nginx ingress, so one client
-  certificate works across those servers. Horus uses the
-  [client CA bundle](../certs/mtls-client-ca.pem).
+- Direct Nginx ingress uses the shared [client CA bundle](../certs/mtls-client-ca.pem)
+  by default, so one client certificate works across those servers.
 - Pluto's Cloudflare Tunnel forwards HTTP to Nginx, so Nginx cannot verify
-  client certificates there. Enforce mTLS at Cloudflare Access instead. This
-  wrapper configures Nginx mTLS only; it does not configure Cloudflare Access.
+  client certificates there. Configure and verify a Cloudflare Access mTLS
+  policy for the app hostname before setting `access.mTLS.cloudflareAccess = true`.
+  The declaration enables mTLS for the app and makes its Nginx origin
+  loopback-only; it does not configure or verify Cloudflare. Configure any
+  client-certificate path exceptions at the edge as well. Test both a valid
+  client certificate and rejection without one before relying on the policy.
+- Explicitly requiring mTLS without a supported ingress and trust configuration
+  fails evaluation rather than silently skipping the certificate check.

@@ -296,7 +296,9 @@ in {
   };
 
   options.my.services = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
+    type = lib.types.attrsOf (lib.types.submodule ({name, ...} @ serviceArgs: let
+      serviceConfig = serviceArgs.config;
+    in {
       options = {
         enable = lib.mkOption {
           type = lib.types.bool;
@@ -373,13 +375,16 @@ in {
 
               addSSL = lib.mkOption {
                 type = lib.types.bool;
-                default = config.services.cloudflared.enable;
+                default = config.services.cloudflared.enable && !serviceConfig.access.mTLS.cloudflareAccess;
                 description = "Serve HTTPS without redirecting the local Cloudflare Tunnel origin.";
               };
 
               acmeHost = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
-                default = config.site.domain;
+                default =
+                  if serviceConfig.access.mTLS.cloudflareAccess
+                  then null
+                  else config.site.domain;
                 description = "Existing ACME certificate name to use.";
               };
 
@@ -428,8 +433,14 @@ in {
 
               mTLS.enable = lib.mkOption {
                 type = lib.types.bool;
-                default = true;
-                description = "Require a verified client certificate when a client CA bundle is configured.";
+                default = serviceConfig.access.mTLS.cloudflareAccess || (!config.services.cloudflared.enable && serviceConfig.tls.forceSSL);
+                description = "Require a verified client certificate at Nginx or at a declared Cloudflare Access policy.";
+              };
+
+              mTLS.cloudflareAccess = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Declare an externally managed Cloudflare Access mTLS policy and restrict the Nginx origin to loopback HTTP. This does not configure or verify the edge policy.";
               };
 
               mTLS.excludedLocations = lib.mkOption {
