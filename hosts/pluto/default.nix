@@ -51,6 +51,6 @@
     vim
   ];
 
-  my.netdata.ssoGate.secretSource = ./secrets.yaml;
+  my.services.netdata.oidcSecretSource = ./secrets.yaml;
   sops.secrets.pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
 }
