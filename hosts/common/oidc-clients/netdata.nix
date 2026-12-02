@@ -1,11 +1,11 @@
 {config, ...}: let
-  domain = "netdata.${config.site.domain}";
+  endpoint = import ../sso-endpoint.nix config.site.domain;
   clientSecret = "kanidm-netdata-oauth-client-secret";
 in {
   my.services.netdata.oidc = {
     displayName = "Netdata";
-    originLanding = "https://${domain}";
-    originUrl = ["https://${domain}/oauth2/callback"];
+    originLanding = "https://${endpoint.publicDomain}";
+    originUrl = [endpoint.redirectUrl];
     basicSecretFile = config.sops.secrets.${clientSecret}.path;
     scopeMaps = {
       web_app_users = ["email" "groups_name" "openid" "profile"];

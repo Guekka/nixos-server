@@ -47,6 +47,9 @@ authentication.
   `access.ssoGate` controls only that gate; it does not configure native app OIDC.
   The gate defaults to on per app and needs a host auth endpoint. mTLS defaults
   to on for direct HTTPS with HTTP redirected.
+- Hosts select the shared SSO gate client or provider module. Both use the same
+  endpoint settings; the client uses the remote gate only when no local OAuth2
+  Proxy client is configured. Host profiles supply only their own secret-file bindings.
 - The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
 - Direct Nginx ingress uses the shared [client CA bundle](../certs/mtls-client-ca.pem)
   by default, so one client certificate works across those servers.

@@ -26,10 +26,9 @@
     ./trek.nix
     ../common/optional/trilium.nix
     ../common/optional/yamtrack.nix
-    ./oidc-clients/netdata.nix
+    ../common/optional/sso-gate-provider.nix
 
     ./kanidm.nix
-    ./oauth2-proxy.nix
     ./hardware-configuration.nix
   ];
 
@@ -52,5 +51,10 @@
     vim
   ];
 
-  sops.secrets.pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
+  sops.secrets = {
+    pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
+    netdata-oauth-client-secret.sopsFile = ./secrets.yaml;
+    kanidm-netdata-oauth-client-secret.sopsFile = ./secrets.yaml;
+    netdata-oauth-cookie-secret.sopsFile = ./secrets.yaml;
+  };
 }

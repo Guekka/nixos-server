@@ -1,10 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}: let
-  ssoEndpoint = import ../common/sso-endpoint.nix config.site.domain;
-in {
+{pkgs, ...}: {
   imports = [
     ../common/global
     ../common/optional/impermanence/impermanence-disko-horus.nix
@@ -15,6 +9,7 @@ in {
     ../common/optional/netdata.nix
     ../common/optional/nfs.nix
     ../common/optional/nginx.nix
+    ../common/optional/sso-gate-client.nix
     ../common/optional/smtp.nix
     ../common/optional/smtp-account.nix
     ./actualbudget.nix
@@ -33,19 +28,6 @@ in {
     ./web-server.nix
     ./wiki-js.nix
   ];
-
-  # Horus sends SSO auth checks to oauth2-proxy on Pluto over Tailscale.
-  # Browsers sign in through oauth2-proxy's public Netdata URL.
-  my.nginxProxy.ssoGate = {
-    authUrl = "http://$sso_gate_auth_host:${toString ssoEndpoint.port}/oauth2/auth";
-    loginUrl = "https://${ssoEndpoint.publicDomain}/oauth2/start";
-    authHost = ssoEndpoint.host;
-    inherit (ssoEndpoint) resolver;
-  };
-
-  # Nginx resolves the variable upstream through Tailscale DNS at request time.
-  # Start it after tailscaled so the resolver is available for auth checks.
-  systemd.services.nginx.after = ["tailscaled.service"];
 
   networking = {
     hostName = "horus";

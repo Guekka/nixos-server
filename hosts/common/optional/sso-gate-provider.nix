@@ -3,9 +3,11 @@
   lib,
   ...
 }: let
-  ssoEndpoint = import ../common/sso-endpoint.nix config.site.domain;
+  ssoEndpoint = import ../sso-endpoint.nix config.site.domain;
   authDomain = ssoEndpoint.publicDomain;
 in {
+  imports = [../oidc-clients/netdata.nix];
+
   services.oauth2-proxy = {
     enable = true;
     httpAddress = "http://0.0.0.0:${toString ssoEndpoint.port}";
@@ -13,7 +15,7 @@ in {
     clientID = "netdata";
     clientSecretFile = config.sops.secrets.netdata-oauth-client-secret.path;
     oidcIssuerUrl = "https://auth.${config.site.domain}/oauth2/openid/netdata";
-    redirectURL = "https://${authDomain}/oauth2/callback";
+    redirectURL = ssoEndpoint.redirectUrl;
     scope = "openid email profile groups_name";
     upstream = "static://202";
     email.domains = ["*"];
@@ -41,7 +43,7 @@ in {
     };
   };
 
-  # Horus checks sessions over Tailscale. Keep this listener closed elsewhere.
+  # Remote gate clients check sessions over Tailscale.
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ssoEndpoint.port];
 
   # Cloudflare terminates public TLS before this Nginx instance.
@@ -65,7 +67,6 @@ in {
   sops.secrets = {
     netdata-oauth-client-secret = {
       key = "netdata-oauth-client-secret";
-      sopsFile = ./secrets.yaml;
       owner = "oauth2-proxy";
       group = "oauth2-proxy";
       mode = "0400";
@@ -73,7 +74,6 @@ in {
 
     kanidm-netdata-oauth-client-secret = {
       key = "netdata-oauth-client-secret";
-      sopsFile = ./secrets.yaml;
       owner = "kanidm";
       group = "kanidm";
       mode = "0400";
@@ -81,7 +81,6 @@ in {
 
     netdata-oauth-cookie-secret = {
       key = "netdata-oauth-cookie-secret";
-      sopsFile = ./secrets.yaml;
       owner = "oauth2-proxy";
       group = "oauth2-proxy";
       mode = "0400";
