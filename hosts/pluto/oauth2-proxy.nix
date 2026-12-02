@@ -3,11 +3,12 @@
   lib,
   ...
 }: let
-  authDomain = "netdata.${config.site.domain}";
+  ssoEndpoint = import ../common/sso-endpoint.nix config.site.domain;
+  authDomain = ssoEndpoint.publicDomain;
 in {
   services.oauth2-proxy = {
     enable = true;
-    httpAddress = "http://0.0.0.0:4180";
+    httpAddress = "http://0.0.0.0:${toString ssoEndpoint.port}";
     provider = "oidc";
     clientID = "netdata";
     clientSecretFile = config.sops.secrets.netdata-oauth-client-secret.path;
@@ -36,12 +37,12 @@ in {
 
     nginx = {
       domain = authDomain;
-      proxy = "http://127.0.0.1:4180";
+      proxy = "http://127.0.0.1:${toString ssoEndpoint.port}";
     };
   };
 
   # Horus checks sessions over Tailscale. Keep this listener closed elsewhere.
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4180];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ssoEndpoint.port];
 
   # Cloudflare terminates public TLS before this Nginx instance.
   my.services.netdata.nginx.locations = {

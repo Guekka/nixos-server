@@ -2,7 +2,9 @@
   config,
   pkgs,
   ...
-}: {
+}: let
+  ssoEndpoint = import ../common/sso-endpoint.nix config.site.domain;
+in {
   imports = [
     ../common/global
     ../common/optional/impermanence/impermanence-disko-horus.nix
@@ -35,10 +37,10 @@
   # Horus sends SSO auth checks to oauth2-proxy on Pluto over Tailscale.
   # Browsers sign in through oauth2-proxy's public Netdata URL.
   my.nginxProxy.ssoGate = {
-    authUrl = "http://$sso_gate_auth_host:4180/oauth2/auth";
-    loginUrl = "https://netdata.${config.site.domain}/oauth2/start";
-    authHost = "pluto";
-    resolver = "100.100.100.100";
+    authUrl = "http://$sso_gate_auth_host:${toString ssoEndpoint.port}/oauth2/auth";
+    loginUrl = "https://${ssoEndpoint.publicDomain}/oauth2/start";
+    authHost = ssoEndpoint.host;
+    inherit (ssoEndpoint) resolver;
   };
 
   # Horus has direct HTTPS ingress, so Nginx can verify user client certificates.
