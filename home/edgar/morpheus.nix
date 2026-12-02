@@ -4,10 +4,6 @@
   pkgs,
   ...
 }: let
-  morpheusUsername = builtins.getEnv "MORPHEUS_HOME_USERNAME";
-  morpheusGitName = builtins.getEnv "MORPHEUS_GIT_NAME";
-  morpheusGitEmail = builtins.getEnv "MORPHEUS_GIT_EMAIL";
-  morpheusAcmdToolingDir = builtins.getEnv "MORPHEUS_ACMD_TOOLING_DIR";
   pingidStartup = pkgs.writeShellApplication {
     name = "pingid-startup";
     runtimeInputs = [
@@ -23,10 +19,16 @@
     };
     text = builtins.readFile ./pingid-startup.sh;
   };
-  requiredMorpheusValue = name: value:
+  requiredMorpheusValue = name: let
+    value = builtins.getEnv name;
+  in
     if value == ""
     then throw "Set ${name} in the local .env and evaluate with --impure"
     else value;
+  morpheusUsername = requiredMorpheusValue "MORPHEUS_HOME_USERNAME";
+  morpheusGitName = requiredMorpheusValue "MORPHEUS_GIT_NAME";
+  morpheusGitEmail = requiredMorpheusValue "MORPHEUS_GIT_EMAIL";
+  morpheusAcmdToolingDir = requiredMorpheusValue "MORPHEUS_ACMD_TOOLING_DIR";
 in {
   imports = [
     ./morpheus-sops.nix
@@ -71,8 +73,7 @@ in {
   };
 
   # Read private host settings from the ignored local .env during impure evaluation.
-  home.username =
-    requiredMorpheusValue "MORPHEUS_HOME_USERNAME" morpheusUsername;
+  home.username = morpheusUsername;
   myHome.nonNixos.enable = true;
   myHome.impermanence.enable = false;
 
@@ -101,8 +102,8 @@ in {
 
   programs.git.settings = {
     user = lib.mkForce {
-      name = requiredMorpheusValue "MORPHEUS_GIT_NAME" morpheusGitName;
-      email = requiredMorpheusValue "MORPHEUS_GIT_EMAIL" morpheusGitEmail;
+      name = morpheusGitName;
+      email = morpheusGitEmail;
     };
   };
 
@@ -136,9 +137,8 @@ in {
   ];
 
   home.sessionVariables = {
-    ACMD_TOOLING_DIR =
-      requiredMorpheusValue "MORPHEUS_ACMD_TOOLING_DIR" morpheusAcmdToolingDir;
+    ACMD_TOOLING_DIR = morpheusAcmdToolingDir;
     JAVA_HOME = "${pkgs.jdk25_headless}";
-    AR_USER = requiredMorpheusValue "MORPHEUS_HOME_USERNAME" morpheusUsername;
+    AR_USER = morpheusUsername;
   };
 }
