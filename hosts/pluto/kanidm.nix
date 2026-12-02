@@ -1,10 +1,15 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }: let
   authDomain = "auth.${config.site.domain}";
   adminDomain = "kanidm-admin.${config.site.domain}";
+  oidcClients = [
+    (import ../common/oidc-clients/actualbudget.nix config.site.domain)
+    (import ../common/oidc-clients/paperless.nix config.site.domain)
+  ];
   adminSettings = (pkgs.formats.toml {}).generate "kanidm-admin-production.toml" {
     server.address = "127.0.0.1:4000";
     frontend = {
@@ -16,11 +21,6 @@
     customization.page.enabled = false;
   };
 in {
-  imports = [
-    ../common/oidc-clients/actualbudget.nix
-    ../common/oidc-clients/paperless.nix
-  ];
-
   services.kanidm = {
     # kanidm-admin v1.0.1 supports Kanidm 1.11.x ±1 minor version.
     package = pkgs.kanidmWithSecretProvisioning_1_12;
@@ -48,6 +48,9 @@ in {
     provision = {
       enable = true;
       idmAdminPasswordFile = config.sops.secrets.kanidm-idm-admin-password.path;
+      systems.oauth2 = lib.listToAttrs (map (client:
+        lib.nameValuePair client.clientId (client.registration config.sops.secrets.${client.clientSecret}.path))
+      oidcClients);
     };
   };
 
@@ -98,34 +101,36 @@ in {
     ];
   };
 
-  sops.secrets = {
-    kanidm-idm-admin-password = {
-      key = "kanidm-idm-admin-password";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "kanidm";
-      group = "kanidm";
-      mode = "0400";
-    };
+  sops.secrets =
+    lib.listToAttrs (map (client: lib.nameValuePair client.clientSecret client.secret) oidcClients)
+    // {
+      kanidm-idm-admin-password = {
+        key = "kanidm-idm-admin-password";
+        sopsFile = ./secrets.yaml;
+        format = "yaml";
+        owner = "kanidm";
+        group = "kanidm";
+        mode = "0400";
+      };
 
-    kanidm-admin-basic-auth = {
-      key = "kanidm-admin-basic-auth";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "nginx";
-      group = "nginx";
-      mode = "0400";
-    };
+      kanidm-admin-basic-auth = {
+        key = "kanidm-admin-basic-auth";
+        sopsFile = ./secrets.yaml;
+        format = "yaml";
+        owner = "nginx";
+        group = "nginx";
+        mode = "0400";
+      };
 
-    kanidm-admin-basic-auth-password = {
-      key = "kanidm-admin-basic-auth-password";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "root";
-      group = "root";
-      mode = "0400";
+      kanidm-admin-basic-auth-password = {
+        key = "kanidm-admin-basic-auth-password";
+        sopsFile = ./secrets.yaml;
+        format = "yaml";
+        owner = "root";
+        group = "root";
+        mode = "0400";
+      };
     };
-  };
 
   users.groups.oidc-clients = {};
   users.users.kanidm.extraGroups = ["acme" "oidc-clients"];

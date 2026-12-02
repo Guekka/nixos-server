@@ -5,10 +5,9 @@
   ...
 }: let
   port = 53214;
-  clientId = "paperless";
-  clientSecret = "paperless-oauth-client-secret";
-  providerId = "kanidm";
-  virtualHost = "paperless.${config.site.domain}";
+  client = import ../oidc-clients/paperless.nix config.site.domain;
+  inherit (client) clientId clientSecret providerId;
+  registration = client.registration config.sops.secrets.${clientSecret}.path;
   authDomain = "auth.${config.site.domain}";
 
   oidcProviderConfig = {
@@ -36,13 +35,13 @@
 
   postConsumeScriptPath = "${config.services.paperless.dataDir}/post-consume.sh";
 in {
-  imports = [../oidc-clients/paperless.nix];
-
   config = lib.mkMerge [
     {
+      sops.secrets.${clientSecret} = client.secret;
       my.services.paperless = {
         enable = config.services.paperless.enable;
         user = "paperless";
+        oidc = registration;
         access.ssoGate = {
           allowWebAppUsers = false;
           allowedGroups = ["paperless_admins"];
@@ -54,7 +53,7 @@ in {
     (lib.mkIf config.services.paperless.enable {
       services.paperless = {
         settings = {
-          PAPERLESS_URL = "https://${virtualHost}";
+          PAPERLESS_URL = registration.originLanding;
           PAPERLESS_OCR_LANGUAGE = "fra+eng";
           PAPERLESS_OCR_USER_ARGS = ''
             {

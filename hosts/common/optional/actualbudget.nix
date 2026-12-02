@@ -6,18 +6,20 @@
   dataDir = "/var/lib/actualbudget";
   port = 3750;
   version = "26.8.1";
-  clientId = "actualbudget";
-  clientSecret = "actualbudget-oauth-client-secret";
-  domain = "actual.${config.site.domain}";
+  client = import ../oidc-clients/actualbudget.nix config.site.domain;
+  inherit (client) clientId clientSecret;
+  clientSecretPath = config.sops.secrets.${clientSecret}.path;
+  registration = client.registration clientSecretPath;
   authDomain = "auth.${config.site.domain}";
 in {
-  imports = [../oidc-clients/actualbudget.nix];
+  sops.secrets.${clientSecret} = client.secret;
 
   my.services.actualbudget = {
     enable = lib.mkDefault false;
     user = "actualbudget";
-    subdomain = "actual";
+    inherit (client) subdomain;
     inherit port;
+    oidc = registration;
     # Native clients use Actual's OIDC flow and app API; a proxy gate or client
     # certificate would block those requests.
     access.ssoGate.enable = false;
@@ -41,14 +43,14 @@ in {
     ports = ["127.0.0.1:${toString port}:5006"];
     volumes = [
       "${dataDir}/:/data"
-      "${config.sops.secrets.${clientSecret}.path}:/run/secrets/openid-client-secret:ro"
+      "${clientSecretPath}:/run/secrets/openid-client-secret:ro"
     ];
     environment = {
       ACTUAL_OPENID_CLIENT_ID = clientId;
       ACTUAL_OPENID_CLIENT_SECRET_FILE = "/run/secrets/openid-client-secret";
       ACTUAL_OPENID_DISCOVERY_URL = "https://${authDomain}/oauth2/openid/${clientId}/.well-known/openid-configuration";
       ACTUAL_OPENID_ENFORCE = "false";
-      ACTUAL_OPENID_SERVER_HOSTNAME = "https://${domain}";
+      ACTUAL_OPENID_SERVER_HOSTNAME = registration.originLanding;
       ACTUAL_USER_CREATION_MODE = "login";
     };
   };
