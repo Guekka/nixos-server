@@ -36,6 +36,8 @@
 
   postConsumeScriptPath = "${config.services.paperless.dataDir}/post-consume.sh";
 in {
+  imports = [../oidc-clients/paperless.nix];
+
   config = lib.mkMerge [
     {
       my.services.paperless = {
@@ -47,14 +49,6 @@ in {
           excludedLocations = ["/api/"];
         };
         access.mTLS.enable = false;
-      };
-
-      sops.secrets.${clientSecret} = {
-        key = clientSecret;
-        format = "yaml";
-        owner = "root";
-        group = "oidc-clients";
-        mode = "0440";
       };
     }
     (lib.mkIf config.services.paperless.enable {

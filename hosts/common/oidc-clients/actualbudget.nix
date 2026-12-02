@@ -6,6 +6,15 @@
   clientSecret = "actualbudget-oauth-client-secret";
   domain = "actual.${config.site.domain}";
 in {
+  sops.secrets.${clientSecret} = {
+    sopsFile = ../oidc-client-secrets.yaml;
+    key = clientSecret;
+    format = "yaml";
+    owner = "root";
+    group = "oidc-clients";
+    mode = "0440";
+  };
+
   # This per-app OIDC definition is shared by the app host and the Kanidm host.
   # Keep the service disabled on hosts that import it only for client provisioning.
   my.services.actualbudget = {

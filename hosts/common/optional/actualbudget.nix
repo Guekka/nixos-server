@@ -11,6 +11,8 @@
   domain = "actual.${config.site.domain}";
   authDomain = "auth.${config.site.domain}";
 in {
+  imports = [../oidc-clients/actualbudget.nix];
+
   my.services.actualbudget = {
     enable = lib.mkDefault false;
     user = "actualbudget";
@@ -25,14 +27,6 @@ in {
         directory = dataDir;
       }
     ];
-  };
-
-  sops.secrets.${clientSecret} = {
-    key = clientSecret;
-    format = "yaml";
-    owner = "root";
-    group = "oidc-clients";
-    mode = "0440";
   };
 
   users.users.actualbudget = lib.mkIf config.my.services.actualbudget.enable {

@@ -99,24 +99,6 @@ in {
   };
 
   sops.secrets = {
-    actualbudget-oauth-client-secret = {
-      sopsFile = ../common/oidc-client-secrets.yaml;
-      key = "actualbudget-oauth-client-secret";
-      format = "yaml";
-      owner = "root";
-      group = "oidc-clients";
-      mode = "0440";
-    };
-
-    paperless-oauth-client-secret = {
-      sopsFile = ../common/oidc-client-secrets.yaml;
-      key = "paperless-oauth-client-secret";
-      format = "yaml";
-      owner = "root";
-      group = "oidc-clients";
-      mode = "0440";
-    };
-
     kanidm-idm-admin-password = {
       key = "kanidm-idm-admin-password";
       sopsFile = ./secrets.yaml;
