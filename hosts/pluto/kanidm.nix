@@ -6,10 +6,7 @@
 }: let
   authDomain = "auth.${config.site.domain}";
   adminDomain = "kanidm-admin.${config.site.domain}";
-  oidcClients = [
-    (import ../common/oidc-clients/actualbudget.nix config.site.domain)
-    (import ../common/oidc-clients/paperless.nix config.site.domain)
-  ];
+  oidcClients = import ../common/oidc-clients.nix config.site.domain;
   adminSettings = (pkgs.formats.toml {}).generate "kanidm-admin-production.toml" {
     server.address = "127.0.0.1:4000";
     frontend = {
@@ -21,9 +18,12 @@
     customization.page.enabled = false;
   };
 in {
-  my.nginxProxy.oidcClients = lib.listToAttrs (map (client:
-    lib.nameValuePair client.clientId {inherit (client) registration secretSource;})
-  oidcClients);
+  my.nginxProxy.oidcClients =
+    lib.mapAttrs (_clientId: client: {
+      inherit (client) registration secretSource;
+    }) {
+      inherit (oidcClients) actualbudget paperless;
+    };
 
   services.kanidm = {
     # kanidm-admin v1.0.1 supports Kanidm 1.11.x ±1 minor version.

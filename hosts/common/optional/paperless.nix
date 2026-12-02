@@ -5,8 +5,9 @@
   ...
 }: let
   port = 53214;
-  client = import ../oidc-clients/paperless.nix config.site.domain;
-  inherit (client) clientId providerId registration;
+  clientId = "paperless";
+  client = (import ../oidc-clients.nix config.site.domain).${clientId};
+  inherit (client) providerId registration;
   authDomain = "auth.${config.site.domain}";
 
   oidcProviderConfig = {

@@ -6,8 +6,9 @@
   dataDir = "/var/lib/actualbudget";
   port = 3750;
   version = "26.8.1";
-  client = import ../oidc-clients/actualbudget.nix config.site.domain;
-  inherit (client) clientId registration;
+  clientId = "actualbudget";
+  client = (import ../oidc-clients.nix config.site.domain).${clientId};
+  inherit (client) registration;
   clientSecretPath = config.sops.secrets.${config.my.nginxProxy.oidcClients.${clientId}.secretName}.path;
   authDomain = "auth.${config.site.domain}";
 in {
