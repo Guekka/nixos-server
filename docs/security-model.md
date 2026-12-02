@@ -1,64 +1,66 @@
 # Server security model
 
-Record who uses each app and how they connect. A public URL does not mean
-public access.
+Start with two questions: Who needs this app, and how do they connect? A browser,
+a phone app, and a script may all need different ways in. A public URL doesn't
+mean the app has to be open to everyone.
 
-## Defaults
+## What we do by default
 
-- Expose apps only through Nginx over HTTPS. Keep backend ports private.
-- For apps reachable from the public Internet, require both mTLS and a
-  reverse-proxy SSO gate by default.
-- Keep the app's own authentication enabled. Prefer native OIDC where supported.
-- Use VPN access for administration and services that need no public URL.
+- Put apps behind Nginx over HTTPS. Don't expose their backend ports.
+- Keep admin tools and anything that doesn't need public access on the VPN.
+- For apps people need to reach from the internet, start with both a client
+  certificate (mTLS) and a sign-in check at Nginx (the SSO gate).
+- Keep the app's own login on. If it supports OIDC, use that for its login.
 
-mTLS identifies a client device; SSO identifies a user. Neither makes an app
-safe after access is granted. A proxy SSO gate is separate from the app's native
-OIDC login and may not protect every API or native-client flow.
+mTLS checks the device's certificate. The SSO gate checks who's signed in before
+the request reaches the app. Neither replaces the app's own login or the need to
+keep it updated. In particular, don't assume a browser sign-in will work for a
+phone app or an API client.
 
-## Per-app exceptions
+## When the defaults don't fit
 
-An exception applies only to the control that a real client cannot use. Test
-the actual browser, mobile, API, upload, and playback flows before removing a
-control. Keep the remaining controls in place.
+- **Admin tools:** Keep them on the VPN if possible. If one must be reachable
+  from the internet, require both mTLS and SSO.
+- **Invited browser users:** Keep the SSO gate. Require mTLS when everyone who
+  needs access can set up a certificate.
+- **Phone apps and API clients:** Keep whichever checks work and use the app's
+  own authentication. Make exceptions only for the clients and paths that need
+  them. Test the whole workflow, not just sign-in: uploads, playback, and API
+  calls can fail separately.
+- **Anonymous access:** Make it a deliberate choice, not a workaround for a
+  client that can't sign in. Expose only what's needed, prefer read-only access,
+  and keep the service separate from other apps.
 
-| App use | Policy |
-| --- | --- |
-| Admin-only | VPN first. Add mTLS and SSO if it must be reachable outside the VPN. |
-| Invited browser users | HTTPS and SSO gate. Require mTLS when certificate setup is practical for every user. |
-| Native or mobile clients | Prefer native OIDC or app authentication. Add mTLS or a proxy gate only after testing the full client workflow. |
-| Anonymous public service | Explicit exception: expose the smallest feature and data set; prefer read-only access and isolate it from other apps. |
+If neither mTLS nor the SSO gate works for an app that isn't meant to be public,
+require the VPN or a strong app login. Whenever you leave both checks off, write
+down why and what protects the app instead. Turn off unused features, limit its
+data and permissions, keep it updated, and check what's exposed.
 
-If a client cannot use mTLS, keep the SSO gate or use native app authentication.
-If it cannot use a proxy gate, keep mTLS or use native app authentication. If
-both controls are incompatible, require VPN access or a strong app-level login;
-client incompatibility alone is not a reason to allow anonymous access.
-
-Apps with neither mTLS nor an SSO gate need a documented exception and a
-compensating control. Disable unused features, restrict data and permissions,
-keep the app updated, and monitor its exposure. Keep Kanidm sign-in reachable
-for users; protect its admin interface separately with VPN or mTLS and admin
-authentication.
+Users need to reach Kanidm to sign in. Its admin interface is separate: protect
+it with the VPN or mTLS, and still require an admin login.
 
 ## Nix configuration
 
-- App modules declare ingress through one shared wrapper; they do not define
-  `services.nginx` hosts or locations directly.
-- The wrapper owns TLS, mTLS, the reverse-proxy SSO gate, and proxy setup.
-  `access.ssoGate` controls only that gate; it does not configure native app OIDC.
-  The gate defaults to on per app and needs a host auth endpoint. mTLS defaults
-  to on for direct HTTPS with HTTP redirected.
-- Hosts select the shared SSO gate client or provider module. Both use the same
-  endpoint settings; the client uses the remote gate only when no local OAuth2
-  Proxy client is configured. Host profiles supply only their own secret-file bindings.
-- The wrapper adds HSTS, `nosniff`, and a strict referrer policy by default.
-- Direct Nginx ingress uses the shared [client CA bundle](../certs/mtls-client-ca.pem)
-  by default, so one client certificate works across those servers.
-- Pluto's Cloudflare Tunnel forwards HTTP to Nginx, so Nginx cannot verify
-  client certificates there. Configure and verify a Cloudflare Access mTLS
-  policy for the app hostname before setting `access.mTLS.cloudflareAccess = true`.
-  The declaration enables mTLS for the app and makes its Nginx origin
-  loopback-only; it does not configure or verify Cloudflare. Configure any
-  client-certificate path exceptions at the edge as well. Test both a valid
-  client certificate and rejection without one before relying on the policy.
-- Explicitly requiring mTLS without a supported ingress and trust configuration
-  fails evaluation rather than silently skipping the certificate check.
+Configure apps through the shared wrapper rather than adding hosts and locations
+directly under `services.nginx`. The wrapper handles TLS, the proxy, and the
+default response headers: HSTS, `nosniff`, and a strict referrer policy.
+
+`access.ssoGate` is on by default when the host has an authentication endpoint.
+It doesn't set up the app's own OIDC login. The shared SSO client and provider
+modules use the same endpoint settings. The client calls the remote endpoint
+only when there isn't a local OAuth2 Proxy client. Each host binds its own
+secret file.
+
+For direct access, Nginx redirects HTTP to HTTPS and checks client certificates
+by default. These servers use the same
+[client CA bundle](../certs/mtls-client-ca.pem), so the same certificate can work
+on more than one server. Nix evaluation fails if an app requires mTLS but its
+ingress or trust settings can't support it.
+
+Pluto's Cloudflare Tunnel sends plain HTTP to Nginx, so Cloudflare has to check
+client certificates for tunneled apps that require mTLS. Set up the Cloudflare
+Access policy for the app's hostname and configure any path exceptions there.
+Before relying on it, check that a protected route accepts a valid certificate
+and rejects requests without one. Then set `access.mTLS.cloudflareAccess = true`
+to tell the wrapper to rely on that policy and restrict the Nginx origin to
+loopback. That setting doesn't create or verify the Cloudflare policy.
