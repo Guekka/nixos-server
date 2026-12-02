@@ -34,84 +34,80 @@
   '';
 
   postConsumeScriptPath = "${config.services.paperless.dataDir}/post-consume.sh";
+  enabled = config.services.paperless.enable;
 in {
-  config = lib.mkMerge [
-    {
-      my.nginxProxy.oidcClients.${clientId}.secretSource = client.secretSource;
-      my.services.paperless = {
-        enable = config.services.paperless.enable;
-        user = "paperless";
-        oidc = registration;
-        access.ssoGate = {
-          allowWebAppUsers = false;
-          allowedGroups = ["paperless_admins"];
-          excludedLocations = ["/api/"];
-        };
-        access.mTLS.enable = false;
-      };
-    }
-    (lib.mkIf config.services.paperless.enable {
-      services.paperless = {
-        settings = {
-          PAPERLESS_URL = registration.originLanding;
-          PAPERLESS_OCR_LANGUAGE = "fra+eng";
-          PAPERLESS_OCR_USER_ARGS = ''
-            {
-              "invalidate_digital_signatures": true
-            }
-          '';
-          PAPERLESS_DBENGINE = "postgresql";
-          PAPERLESS_DBHOST = "/run/postgresql";
-          PAPERLESS_DBPORT = "5432";
-          PAPERLESS_DBNAME = "paperless";
-          PAPERLESS_DBUSER = "paperless";
-          PAPERLESS_CONSUMER_RECURSIVE = true;
-          PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS = true;
-          PAPERLESS_FILENAME_FORMAT = "{{ owner_username }}/{{ document_type }}/{{ correspondent }}/{{ created_year }} - {{ title }}";
-          PAPERLESS_FILENAME_FORMAT_REMOVE_NONE = true;
-          PAPERLESS_POST_CONSUME_SCRIPT = postConsumeScriptPath;
-          PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
-          PAPERLESS_SOCIAL_AUTO_SIGNUP = true;
-          PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS = true;
-          PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "paperless_admins";
-        };
-        environmentFile = config.sops.templates.paperless-oidc-env.path;
-        inherit port;
-        passwordFile = config.sops.secrets.paperless.path;
-      };
-
-      sops.templates.paperless-oidc-env = {
-        content = ''
-          PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
-        '';
-        owner = "paperless";
-        group = "paperless";
-        mode = "0400";
-      };
-
-      systemd.tmpfiles.rules = [
-        "L+ ${postConsumeScriptPath} - - - - ${postConsumeScript}"
+  my.services.paperless = {
+    enable = enabled;
+    user = "paperless";
+    oidc = registration;
+    oidcSecretSource = client.secretSource;
+    access.ssoGate = {
+      allowWebAppUsers = false;
+      allowedGroups = ["paperless_admins"];
+      excludedLocations = ["/api/"];
+    };
+    access.mTLS.enable = false;
+    upstream = lib.mkIf enabled "http://localhost:${toString port}";
+    persistence = lib.mkIf enabled {
+      "/persist/backup".directories = [
+        {
+          directory = config.services.paperless.dataDir;
+          mode = "0750";
+        }
       ];
+    };
+  };
+  services.paperless = lib.mkIf enabled {
+    settings = {
+      PAPERLESS_URL = registration.originLanding;
+      PAPERLESS_OCR_LANGUAGE = "fra+eng";
+      PAPERLESS_OCR_USER_ARGS = ''
+        {
+          "invalidate_digital_signatures": true
+        }
+      '';
+      PAPERLESS_DBENGINE = "postgresql";
+      PAPERLESS_DBHOST = "/run/postgresql";
+      PAPERLESS_DBPORT = "5432";
+      PAPERLESS_DBNAME = "paperless";
+      PAPERLESS_DBUSER = "paperless";
+      PAPERLESS_CONSUMER_RECURSIVE = true;
+      PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS = true;
+      PAPERLESS_FILENAME_FORMAT = "{{ owner_username }}/{{ document_type }}/{{ correspondent }}/{{ created_year }} - {{ title }}";
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE = true;
+      PAPERLESS_POST_CONSUME_SCRIPT = postConsumeScriptPath;
+      PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
+      PAPERLESS_SOCIAL_AUTO_SIGNUP = true;
+      PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS = true;
+      PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "paperless_admins";
+    };
+    environmentFile = config.sops.templates.paperless-oidc-env.path;
+    inherit port;
+    passwordFile = config.sops.secrets.paperless.path;
+  };
 
-      my.services.paperless = {
-        upstream = "http://localhost:${toString port}";
-        persistence."/persist/backup".directories = [
-          {
-            directory = config.services.paperless.dataDir;
-            mode = "0750";
-          }
-        ];
-      };
+  sops.templates = lib.mkIf enabled {
+    paperless-oidc-env = {
+      content = ''
+        PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
+      '';
+      owner = "paperless";
+      group = "paperless";
+      mode = "0400";
+    };
+  };
 
-      services.postgresql = {
-        ensureUsers = [
-          {
-            name = "paperless";
-            ensureDBOwnership = true;
-          }
-        ];
-        ensureDatabases = ["paperless"];
-      };
-    })
+  systemd.tmpfiles.rules = lib.mkIf enabled [
+    "L+ ${postConsumeScriptPath} - - - - ${postConsumeScript}"
   ];
+
+  services.postgresql = lib.mkIf enabled {
+    ensureUsers = [
+      {
+        name = "paperless";
+        ensureDBOwnership = true;
+      }
+    ];
+    ensureDatabases = ["paperless"];
+  };
 }
