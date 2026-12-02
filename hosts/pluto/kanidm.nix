@@ -20,10 +20,10 @@
 in {
   my.nginxProxy.oidcClients =
     lib.mapAttrs (_clientId: client: {
-      inherit (client) registration secretSource;
-    }) {
-      inherit (oidcClients) actualbudget paperless;
-    };
+      inherit (client) registration;
+      secretSource = client.secretSource or ./secrets.yaml;
+    })
+    oidcClients;
 
   services.kanidm = {
     # kanidm-admin v1.0.1 supports Kanidm 1.11.x ±1 minor version.
@@ -103,6 +103,12 @@ in {
   };
 
   sops.secrets = {
+    ${config.my.nginxProxy.oidcClients.trek.secretName} = {
+      owner = "kanidm";
+      group = "kanidm";
+      mode = "0400";
+    };
+
     kanidm-idm-admin-password = {
       key = "kanidm-idm-admin-password";
       sopsFile = ./secrets.yaml;
