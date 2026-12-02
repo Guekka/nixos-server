@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   dataDir = "/var/lib/actualbudget";
   port = 3750;
   version = "26.8.1";
@@ -12,14 +8,12 @@
   clientSecretPath = config.sops.secrets.${config.my.nginxProxy.oidcClients.${clientId}.secretName}.path;
   authDomain = "auth.${config.site.domain}";
 in {
-  my.nginxProxy.oidcClients.${clientId}.secretSource = client.secretSource;
-
   my.services.actualbudget = {
-    enable = lib.mkDefault false;
     user = "actualbudget";
     inherit (client) subdomain;
     inherit port;
     oidc = registration;
+    oidcSecretSource = client.secretSource;
     # Native clients use Actual's OIDC flow and app API; a proxy gate or client
     # certificate would block those requests.
     access.ssoGate.enable = false;
@@ -31,13 +25,13 @@ in {
     ];
   };
 
-  users.users.actualbudget = lib.mkIf config.my.services.actualbudget.enable {
+  users.users.actualbudget = {
     group = "actualbudget";
     isSystemUser = true;
   };
-  users.groups.actualbudget = lib.mkIf config.my.services.actualbudget.enable {};
+  users.groups.actualbudget = {};
 
-  virtualisation.oci-containers.containers.actualbudget = lib.mkIf config.my.services.actualbudget.enable {
+  virtualisation.oci-containers.containers.actualbudget = {
     autoStart = true;
     image = "ghcr.io/actualbudget/actual-server:${version}";
     ports = ["127.0.0.1:${toString port}:5006"];
