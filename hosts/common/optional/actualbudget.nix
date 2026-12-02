@@ -7,12 +7,11 @@
   port = 3750;
   version = "26.8.1";
   client = import ../oidc-clients/actualbudget.nix config.site.domain;
-  inherit (client) clientId clientSecret;
-  clientSecretPath = config.sops.secrets.${clientSecret}.path;
-  registration = client.registration clientSecretPath;
+  inherit (client) clientId registration;
+  clientSecretPath = config.sops.secrets.${config.my.nginxProxy.oidcClients.${clientId}.secretName}.path;
   authDomain = "auth.${config.site.domain}";
 in {
-  sops.secrets.${clientSecret} = client.secret;
+  my.nginxProxy.oidcClients.${clientId}.secretSource = client.secretSource;
 
   my.services.actualbudget = {
     enable = lib.mkDefault false;

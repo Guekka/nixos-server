@@ -238,6 +238,14 @@
   serviceOidcClients =
     lib.filterAttrs (_name: service: service.oidc != null) config.my.services;
 
+  oidcClients = config.my.nginxProxy.oidcClients;
+  oidcRegistrations =
+    lib.mapAttrs (_clientId: service: service.oidc) serviceOidcClients
+    // lib.mapAttrs (_clientId: client: client.registration) (
+      lib.filterAttrs (_clientId: client: client.registration != null) oidcClients
+    );
+  oidcSecrets = lib.filterAttrs (_clientId: client: client.secretSource != null) oidcClients;
+
   serviceSsoGroups =
     lib.concatMap (
       service:
@@ -263,6 +271,33 @@
 
   kanidmProvisionGroups = lib.unique (serviceSsoGroups ++ oidcScopeGroups);
 in {
+  options.my.nginxProxy.oidcClients = lib.mkOption {
+    type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
+      options = {
+        registration = lib.mkOption {
+          type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+          default = null;
+          description = "Explicit Kanidm client settings. When unset, use the matching local app's OIDC settings, if any.";
+        };
+
+        secretSource = lib.mkOption {
+          type = lib.types.nullOr lib.types.path;
+          default = null;
+          description = "SOPS YAML file with the client secret under <client-id>-oauth-client-secret.";
+        };
+
+        secretName = lib.mkOption {
+          type = lib.types.str;
+          readOnly = true;
+          default = "${name}-oauth-client-secret";
+          description = "Conventional SOPS secret name for this client.";
+        };
+      };
+    }));
+    default = {};
+    description = "OIDC registrations and optional SOPS secret sources, keyed by client ID.";
+  };
+
   options.my.nginxProxy.ssoGate = {
     authUrl = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -510,11 +545,29 @@ in {
       map servicePersistence (lib.attrValues (lib.filterAttrs (_name: service: service.enable) config.my.services))
     );
 
-    users.groups.oidc-clients = lib.mkIf (serviceOidcClientUsers != []) {};
+    users.groups.oidc-clients = lib.mkIf (serviceOidcClientUsers != [] || oidcSecrets != {}) {};
     users.users = lib.genAttrs serviceOidcClientUsers (_user: {extraGroups = ["oidc-clients"];});
 
+    sops.secrets = lib.mapAttrs' (_clientId: client:
+      lib.nameValuePair client.secretName {
+        sopsFile = client.secretSource;
+        key = client.secretName;
+        format = "yaml";
+        owner = lib.mkDefault "root";
+        group = lib.mkDefault "oidc-clients";
+        mode = lib.mkDefault "0440";
+      })
+    oidcSecrets;
+
     services.kanidm.provision.systems.oauth2 = lib.mkIf config.services.kanidm.provision.enable (
-      lib.mapAttrs (_name: service: service.oidc) serviceOidcClients
+      lib.mapAttrs (clientId: registration:
+        lib.mkMerge [
+          registration
+          (lib.mkIf (oidcSecrets ? ${clientId} && !(registration.public or false)) {
+            basicSecretFile = lib.mkDefault config.sops.secrets.${oidcSecrets.${clientId}.secretName}.path;
+          })
+        ])
+      oidcRegistrations
     );
 
     services.kanidm.provision.groups = lib.mkIf config.services.kanidm.provision.enable (

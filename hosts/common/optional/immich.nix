@@ -4,14 +4,6 @@
   pkgs,
   ...
 }: {
-  sops.secrets.immich-oauth-client-secret = {
-    key = "immich-oauth-client-secret";
-    format = "yaml";
-    owner = "root";
-    group = "oidc-clients";
-    mode = "0440";
-  };
-
   my.services.immich = {
     user = "immich";
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
@@ -24,7 +16,6 @@
         "https://immich.${config.site.domain}/user-settings"
         "app.immich:///oauth-callback"
       ];
-      basicSecretFile = config.sops.secrets.immich-oauth-client-secret.path;
       scopeMaps = {
         immich_users = ["email" "openid" "profile"];
         web_app_users = ["email" "openid" "profile"];
@@ -184,7 +175,7 @@
         enabled = true;
         issuerUrl = "https://auth.${config.site.domain}/oauth2/openid/immich";
         clientId = "immich";
-        clientSecret._secret = config.sops.secrets.immich-oauth-client-secret.path;
+        clientSecret._secret = config.sops.secrets.${config.my.nginxProxy.oidcClients.immich.secretName}.path;
         scope = "openid email profile";
         signingAlgorithm = "RS256";
         buttonText = "Sign in with Kanidm";

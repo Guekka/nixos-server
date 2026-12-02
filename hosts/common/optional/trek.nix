@@ -2,7 +2,7 @@
   dataDir = "/var/lib/trek";
   port = 40173;
   clientId = "trek";
-  clientSecret = "trek-oauth-client-secret";
+  clientSecret = config.my.nginxProxy.oidcClients.${clientId}.secretName;
   domain = "trek.${config.site.domain}";
   authDomain = "auth.${config.site.domain}";
 in {
@@ -42,7 +42,6 @@ in {
       displayName = "TREK";
       originLanding = "https://${domain}";
       originUrl = ["https://${domain}/api/auth/oidc/callback"];
-      basicSecretFile = config.sops.secrets.${clientSecret}.path;
       scopeMaps.web_app_users = ["email" "openid" "profile"];
     };
     persistence."/persist/backup".directories = [
@@ -56,8 +55,6 @@ in {
   };
 
   sops.secrets.${clientSecret} = {
-    key = clientSecret;
-    format = "yaml";
     owner = "kanidm";
     group = "kanidm";
     mode = "0400";

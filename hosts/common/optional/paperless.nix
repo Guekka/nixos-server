@@ -6,8 +6,7 @@
 }: let
   port = 53214;
   client = import ../oidc-clients/paperless.nix config.site.domain;
-  inherit (client) clientId clientSecret providerId;
-  registration = client.registration config.sops.secrets.${clientSecret}.path;
+  inherit (client) clientId providerId registration;
   authDomain = "auth.${config.site.domain}";
 
   oidcProviderConfig = {
@@ -17,7 +16,7 @@
           provider_id = providerId;
           name = "Kanidm";
           client_id = clientId;
-          secret = config.sops.placeholder.${clientSecret};
+          secret = config.sops.placeholder.${config.my.nginxProxy.oidcClients.${clientId}.secretName};
           settings = {
             server_url = "https://${authDomain}/oauth2/openid/${clientId}/.well-known/openid-configuration";
             token_auth_method = "client_secret_basic";
@@ -37,7 +36,7 @@
 in {
   config = lib.mkMerge [
     {
-      sops.secrets.${clientSecret} = client.secret;
+      my.nginxProxy.oidcClients.${clientId}.secretSource = client.secretSource;
       my.services.paperless = {
         enable = config.services.paperless.enable;
         user = "paperless";
