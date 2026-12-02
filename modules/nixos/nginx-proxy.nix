@@ -238,6 +238,9 @@
   serviceOidcClients =
     lib.filterAttrs (_name: service: service.oidc != null) config.my.services;
 
+  serviceOidcSecretSources =
+    lib.filterAttrs (_name: service: service.oidcSecretSource != null) config.my.services;
+
   oidcClients = config.my.nginxProxy.oidcClients;
   oidcRegistrations =
     lib.mapAttrs (_clientId: service: service.oidc) serviceOidcClients
@@ -494,6 +497,12 @@ in {
           description = "Kanidm OAuth2 client configuration for this app.";
         };
 
+        oidcSecretSource = lib.mkOption {
+          type = lib.types.nullOr lib.types.path;
+          default = null;
+          description = "SOPS YAML file with this app's client secret under <service-name>-oauth-client-secret.";
+        };
+
         nginx = lib.mkOption {
           type = lib.types.attrsOf lib.types.anything;
           default = {};
@@ -547,6 +556,12 @@ in {
 
     users.groups.oidc-clients = lib.mkIf (serviceOidcClientUsers != [] || oidcSecrets != {}) {};
     users.users = lib.genAttrs serviceOidcClientUsers (_user: {extraGroups = ["oidc-clients"];});
+
+    my.nginxProxy.oidcClients =
+      lib.mapAttrs (_name: service: {
+        secretSource = lib.mkDefault service.oidcSecretSource;
+      })
+      serviceOidcSecretSources;
 
     sops.secrets = lib.mapAttrs' (_clientId: client:
       lib.nameValuePair client.secretName {
