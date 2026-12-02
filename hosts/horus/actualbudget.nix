@@ -6,5 +6,5 @@
 
   my.services.actualbudget.enable = true;
 
-  sops.secrets.actualbudget-oauth-client-secret.sopsFile = ./secrets.yaml;
+  sops.secrets.actualbudget-oauth-client-secret.sopsFile = ../common/oidc-client-secrets.yaml;
 }

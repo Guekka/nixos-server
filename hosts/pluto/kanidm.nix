@@ -100,7 +100,7 @@ in {
 
   sops.secrets = {
     actualbudget-oauth-client-secret = {
-      sopsFile = ./secrets.yaml;
+      sopsFile = ../common/oidc-client-secrets.yaml;
       key = "actualbudget-oauth-client-secret";
       format = "yaml";
       owner = "root";
@@ -109,7 +109,7 @@ in {
     };
 
     paperless-oauth-client-secret = {
-      sopsFile = ./secrets.yaml;
+      sopsFile = ../common/oidc-client-secrets.yaml;
       key = "paperless-oauth-client-secret";
       format = "yaml";
       owner = "root";

@@ -10,6 +10,6 @@
     consumptionDirIsPublic = true;
   };
 
-  sops.secrets.paperless-oauth-client-secret.sopsFile = ./secrets.yaml;
+  sops.secrets.paperless-oauth-client-secret.sopsFile = ../common/oidc-client-secrets.yaml;
   sops.secrets.paperless.sopsFile = ./secrets.yaml;
 }
