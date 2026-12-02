@@ -25,6 +25,9 @@
   variableName = name: "mtls_${builtins.replaceStrings ["-" "."] ["_" "_"] name}";
   nginxVariable = name: "$" + name;
 
+  # TLS negotiates client certificates before Nginx knows the request path.
+  # Vhosts with exemptions request a certificate optionally, then reject
+  # requests without a verified certificate on non-exempt paths.
   exemptionMaps =
     lib.concatMapStringsSep "\n" (
       name: let
@@ -85,12 +88,12 @@ in {
 
     assertions =
       lib.mapAttrsToList (name: service: {
-        assertion = !config.services.cloudflared.enable && service.tls.forceSSL && caBundle != null;
+        assertion = !service.cloudflare && caBundle != null;
         message = "mTLS for ${name} requires direct HTTPS with HTTP redirected and a client CA bundle, or a declared Cloudflare Access policy.";
       })
       mTLSServices
       ++ lib.mapAttrsToList (name: service: {
-        assertion = config.services.cloudflared.enable && service.access.mTLS.enable && !(service.tls.addSSL || service.tls.forceSSL || service.tls.enableACME) && service.tls.acmeHost == null;
+        assertion = service.cloudflare && service.access.mTLS.enable;
         message = "Cloudflare Access mTLS for ${name} requires an enabled tunnel, mTLS enabled, and a loopback HTTP origin without TLS or ACME.";
       })
       edgeServices;

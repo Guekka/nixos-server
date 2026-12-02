@@ -37,7 +37,6 @@ in {
 
   my.services.trek = {
     upstream = "http://localhost:${toString port}";
-    tls.forceSSL = false;
     oidc = {
       displayName = "TREK";
       originLanding = "https://${domain}";
