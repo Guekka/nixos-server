@@ -17,7 +17,14 @@ with config.lib.stylix.colors; let
       declare -A handled=()
       niri msg -j event-stream | jq --unbuffered -r '
         .WindowOpenedOrChanged.window // empty
-        | select(.app_id == "org.keepassxc.KeePassXC" and .title == "Unlock Database - KeePassXC" and .id != null)
+        | select(
+            .app_id == "org.keepassxc.KeePassXC"
+            and .id != null
+            and (
+              .title == "Unlock Database - KeePassXC"
+              or .title == "KeePassXC - Passkey credentials"
+            )
+          )
         | "\(.id) \(.workspace_id)"
       ' | while read -r id ws_id; do
         [[ ''${handled[$id]+yes} ]] && continue
