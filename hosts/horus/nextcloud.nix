@@ -4,6 +4,13 @@
   ...
 }: let
   appDir = "/var/lib/nextcloud";
+  webdavLocations = [
+    "/remote.php/dav"
+    "/remote.php/webdav"
+    "/public.php/webdav"
+    "/.well-known/caldav"
+    "/.well-known/carddav"
+  ];
 in {
   services.nextcloud = {
     enable = true;
@@ -63,20 +70,8 @@ in {
 
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;
-    access.ssoGate.excludedLocations = [
-      "/remote.php/dav"
-      "/remote.php/webdav"
-      "/public.php/webdav"
-      "/.well-known/caldav"
-      "/.well-known/carddav"
-    ];
-    access.mTLS.excludedLocations = [
-      "/remote.php/dav"
-      "/remote.php/webdav"
-      "/public.php/webdav"
-      "/.well-known/caldav"
-      "/.well-known/carddav"
-    ];
+    access.ssoGate.excludedLocations = webdavLocations;
+    access.mTLS.excludedLocations = webdavLocations;
     persistence."/persist/backup".directories = [
       {
         directory = appDir;

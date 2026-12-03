@@ -2,6 +2,11 @@
   dataDir = "/var/lib/dawarich";
   port = 51763;
   domain = "location.${config.site.domain}";
+  ingestionLocations = [
+    "/api/v1/overland/"
+    "/api/v1/owntracks/"
+    "/api/v1/traccar/"
+  ];
 in {
   services.dawarich = {
     enable = true;
@@ -27,16 +32,8 @@ in {
     };
     # Location trackers authenticate with app tokens and cannot use browser
     # SSO or client certificates. Keep that exception to their ingestion APIs.
-    access.ssoGate.excludedLocations = [
-      "/api/v1/overland/"
-      "/api/v1/owntracks/"
-      "/api/v1/traccar/"
-    ];
-    access.mTLS.excludedLocations = [
-      "/api/v1/overland/"
-      "/api/v1/owntracks/"
-      "/api/v1/traccar/"
-    ];
+    access.ssoGate.excludedLocations = ingestionLocations;
+    access.mTLS.excludedLocations = ingestionLocations;
 
     persistence."/persist/backup".directories = [
       {

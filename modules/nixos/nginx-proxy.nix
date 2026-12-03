@@ -57,14 +57,6 @@
 
   ssoGateLoginRedirect = "307 ${config.my.nginxProxy.ssoGate.loginUrl}?rd=https://$host$request_uri";
 
-  serviceSsoGateProxyHeaders = service:
-    lib.concatStringsSep "\n" (
-      lib.mapAttrsToList (
-        name: value: ''proxy_set_header ${name} "${lib.escape ["\"" "\\"] value}";''
-      )
-      service.access.ssoGate.proxyHeaders
-    );
-
   remoteSsoGateVirtualHost = service:
     lib.mkIf (serviceRemoteSsoGateEnabled service) {
       extraConfig = lib.mkAfter ''
@@ -91,24 +83,13 @@
             proxy_pass_request_body off;
           '';
         };
-        "@redirectToSsoGateLogin" = {
-          return = ssoGateLoginRedirect;
-          extraConfig = "auth_request off;";
-        };
+        "@redirectToSsoGateLogin".extraConfig = "auth_request off;";
       };
       locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
         ${serviceHeaders service}
         ${remoteSsoGateProxyHeaders}
-        ${serviceSsoGateProxyHeaders service}
       '';
     };
-
-  serviceRecommendedProxySettings = service:
-    if service.recommendedProxySettings != null
-    then service.recommendedProxySettings
-    else if service.cloudflare
-    then false
-    else null;
 
   # The tunnel connects to Nginx over HTTP, but apps must see the public HTTPS
   # origin when generating redirects and cookies.
@@ -122,52 +103,46 @@
     proxy_set_header X-Forwarded-Server $hostname;
   '';
 
-  serviceProxyLocationSettings = service:
-    lib.optionalAttrs (serviceUpstream service != null) {
-      proxyPass = lib.mkDefault (serviceUpstream service);
+  serviceProxyLocationSettings = service: let
+    upstream = serviceUpstream service;
+  in
+    lib.optionalAttrs (upstream != null) {
+      proxyPass = lib.mkDefault upstream;
       proxyWebsockets = lib.mkDefault service.proxyWebsockets;
     }
-    // lib.optionalAttrs (serviceRecommendedProxySettings service != null) {
-      recommendedProxySettings = lib.mkForce (serviceRecommendedProxySettings service);
-    }
     // lib.optionalAttrs service.cloudflare {
+      recommendedProxySettings = lib.mkForce false;
       extraConfig = lib.mkAfter cloudflaredProxyHeaders;
     };
 
   serviceSsoGateExcludedLocations = service:
-    lib.listToAttrs (
-      map (
-        location:
-          lib.nameValuePair location (lib.mkMerge [
-            (serviceProxyLocationSettings service)
-            {
-              extraConfig = lib.mkAfter ''
-                auth_request off;
-                proxy_set_header X-User "";
-                proxy_set_header X-Email "";
-                proxy_set_header Remote-User "";
-              '';
-            }
-          ])
-      )
-      service.access.ssoGate.excludedLocations
+    lib.genAttrs service.access.ssoGate.excludedLocations (
+      _location:
+        lib.mkMerge [
+          (serviceProxyLocationSettings service)
+          {
+            extraConfig = lib.mkAfter ''
+              auth_request off;
+              proxy_set_header X-User "";
+              proxy_set_header X-Email "";
+              proxy_set_header Remote-User "";
+            '';
+          }
+        ]
     );
 
-  serviceMtlSExcludedLocations = service:
-    lib.listToAttrs (
-      map (
-        location:
-          lib.nameValuePair location (serviceProxyLocationSettings service)
-      )
-      service.access.mTLS.excludedLocations
-    );
+  defaultHeaders = {
+    Referrer-Policy = "strict-origin-when-cross-origin";
+    Strict-Transport-Security = "max-age=31536000";
+    X-Content-Type-Options = "nosniff";
+  };
 
   serviceHeaders = service:
     lib.concatStringsSep "\n" (
       lib.mapAttrsToList (
         name: value: ''add_header ${name} "${lib.escape ["\"" "\\"] value}" always;''
       )
-      service.headers
+      (defaultHeaders // service.headers)
     );
 
   # Keep these as Nix module definitions so snippets and locations compose with
@@ -189,16 +164,13 @@
         extraConfig = lib.mkAfter (serviceHeaders service);
         locations =
           lib.optionalAttrs (
-            serviceUpstream service != null || serviceRecommendedProxySettings service != null
+            serviceUpstream service != null || service.cloudflare
           ) {
             ${serviceLocation service} = serviceProxyLocationSettings service;
           };
       }
       (lib.mkIf (serviceSsoGateEnabled service && ssoGateProviderConfigured) {
-        locations.${serviceLocation service}.extraConfig = lib.mkAfter ''
-          ${serviceHeaders service}
-          ${serviceSsoGateProxyHeaders service}
-        '';
+        locations.${serviceLocation service}.extraConfig = lib.mkAfter (serviceHeaders service);
       })
       (lib.mkIf (serviceSsoGateEnabled service && ssoGateProviderConfigured && serviceLocation service != "/") {
         # NixOS's OAuth2 Proxy Nginx integration adds Set-Cookie at "/" even
@@ -208,9 +180,9 @@
       (lib.mkIf (serviceSsoGateEnabled service && service.access.ssoGate.excludedLocations != []) {
         locations = serviceSsoGateExcludedLocations service;
       })
-      (lib.mkIf (service.enable && service.access.mTLS.excludedLocations != []) {
-        locations = serviceMtlSExcludedLocations service;
-      })
+      {
+        locations = lib.genAttrs service.access.mTLS.excludedLocations (_location: serviceProxyLocationSettings service);
+      }
       (lib.mkIf (serviceSsoGateEnabled service) {
         locations."@redirectToSsoGateLogin".return = lib.mkForce ssoGateLoginRedirect;
       })
@@ -270,7 +242,7 @@
   serviceOidcClientUsers = lib.unique (
     lib.mapAttrsToList (_name: service: service.user) (
       lib.filterAttrs (
-        _name: service: service.enable && service.oidc != null && service.user != null
+        _name: service: service.oidc != null && service.user != null
       )
       config.my.services
     )
@@ -348,12 +320,6 @@ in {
       serviceConfig = serviceArgs.config;
     in {
       options = {
-        enable = lib.mkOption {
-          type = lib.types.bool;
-          default = true;
-          description = "Create this app's Nginx ingress and persistence entries.";
-        };
-
         user = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
           default = null;
@@ -396,20 +362,10 @@ in {
           description = "Enable WebSocket proxying for the generated upstream.";
         };
 
-        recommendedProxySettings = lib.mkOption {
-          type = lib.types.nullOr lib.types.bool;
-          default = null;
-          description = "Override Nginx proxy headers for the selected location.";
-        };
-
         headers = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
-          default = {
-            Referrer-Policy = "strict-origin-when-cross-origin";
-            Strict-Transport-Security = "max-age=31536000";
-            X-Content-Type-Options = "nosniff";
-          };
-          description = "Response headers added to the virtual host.";
+          default = {};
+          description = "Response headers to add or override by name.";
         };
 
         cloudflare = lib.mkOption {
@@ -443,12 +399,6 @@ in {
                 type = lib.types.listOf lib.types.str;
                 default = [];
                 description = "Nginx locations that bypass the SSO gate and keep app authentication.";
-              };
-
-              ssoGate.proxyHeaders = lib.mkOption {
-                type = lib.types.attrsOf lib.types.str;
-                default = {};
-                description = "Headers set from the authenticated SSO gate identity on upstream requests.";
               };
 
               mTLS.enable = lib.mkOption {
@@ -507,7 +457,7 @@ in {
       lib.mapAttrs' (
         _name: service: lib.nameValuePair (serviceHostname service) (serviceVirtualHost service)
       )
-      (lib.filterAttrs (_name: service: service.enable) config.my.services);
+      config.my.services;
     services.oauth2-proxy.nginx.virtualHosts = lib.mkIf ssoGateProviderConfigured (
       lib.mapAttrs' (
         _name: service:
@@ -515,7 +465,7 @@ in {
             allowed_groups = serviceSsoGateAllowedGroups service;
           }
       )
-      (lib.filterAttrs (_name: service: service.enable && service.access.ssoGate.enable) config.my.services)
+      (lib.filterAttrs (_name: service: service.access.ssoGate.enable) config.my.services)
     );
     assertions =
       lib.mapAttrsToList (
@@ -524,22 +474,19 @@ in {
             (service.access.ssoGate.excludedLocations
               == []
               || serviceSsoGateEnabled service)
-            && (service.access.ssoGate.proxyHeaders == {} || serviceSsoGateEnabled service)
             && (!serviceSsoGateEnabled service
               || serviceSsoGateAllowedGroups service == null
               || serviceSsoGateAllowedGroups service != []);
           message = "Nginx SSO-gate exceptions for ${name} require a configured SSO gate, and an enabled group filter must allow at least one group.";
         }
       )
-      (lib.filterAttrs (_name: service: service.enable) config.my.services)
+      config.my.services
       ++ lib.mapAttrsToList (name: service: {
-        assertion = !service.enable || !service.cloudflare || config.services.cloudflared.enable;
+        assertion = !service.cloudflare || config.services.cloudflared.enable;
         message = "Cloudflare ingress for ${name} requires an enabled Cloudflare Tunnel.";
       })
       config.my.services;
-    environment.persistence = lib.mkMerge (
-      map servicePersistence (lib.attrValues (lib.filterAttrs (_name: service: service.enable) config.my.services))
-    );
+    environment.persistence = lib.mkMerge (map servicePersistence (lib.attrValues config.my.services));
 
     users.groups.oidc-clients = lib.mkIf (serviceOidcClientUsers != [] || oidcSecrets != {}) {};
     users.users = lib.genAttrs serviceOidcClientUsers (_user: {extraGroups = ["oidc-clients"];});

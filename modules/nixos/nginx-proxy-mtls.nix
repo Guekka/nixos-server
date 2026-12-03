@@ -11,10 +11,8 @@
   caBundle = config.my.nginxProxy.mTLS.caBundle;
   crlFile = config.my.nginxProxy.mTLS.crlFile;
 
-  mTLSRequired = lib.filterAttrs (_name: service: service.enable && service.access.mTLS.enable) config.my.services;
-
-  edgeServices = lib.filterAttrs (_name: service: service.enable && service.access.mTLS.cloudflareAccess) config.my.services;
-  mTLSServices = lib.filterAttrs (_name: service: !service.access.mTLS.cloudflareAccess) mTLSRequired;
+  edgeServices = lib.filterAttrs (_name: service: service.access.mTLS.cloudflareAccess) config.my.services;
+  mTLSServices = lib.filterAttrs (_name: service: service.access.mTLS.enable && !service.access.mTLS.cloudflareAccess) config.my.services;
 
   mTLSServicesWithExemptions =
     lib.filterAttrs (
@@ -115,17 +113,19 @@ in {
       edgeServices)
       (
         lib.mapAttrs' (
-          _name: service:
+          name: service: let
+            hasExemptions = service.access.mTLS.excludedLocations != [];
+          in
             lib.nameValuePair (serviceHostname service) (lib.mkIf (caBundle != null) {
               extraConfig = lib.mkAfter ''
                 ssl_client_certificate ${caBundle};
                 ssl_verify_client ${
-                  if service.access.mTLS.excludedLocations == []
-                  then "on"
-                  else "optional"
+                  if hasExemptions
+                  then "optional"
+                  else "on"
                 };
                 ssl_verify_depth ${toString config.my.nginxProxy.mTLS.verifyDepth};
-                ${lib.optionalString (service.access.mTLS.excludedLocations != []) "if (${nginxVariable (variableName _name)}_reject) { return 403; }"}
+                ${lib.optionalString hasExemptions "if (${nginxVariable (variableName name)}_reject) { return 403; }"}
                 ${lib.optionalString (crlFile != null) "ssl_crl ${crlFile};"}
               '';
             })

@@ -1,6 +1,5 @@
 _: {
   my.services.files = {
-    subdomain = "files";
     # Public downloads stay open; only the private directory uses the SSO gate.
     location = "^~ /private/";
     access.ssoGate.excludedLocations = ["/"];
