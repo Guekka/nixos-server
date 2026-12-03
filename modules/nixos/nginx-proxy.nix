@@ -403,7 +403,7 @@ in {
 
               mTLS.enable = lib.mkOption {
                 type = lib.types.bool;
-                default = serviceConfig.access.mTLS.cloudflareAccess || !serviceConfig.cloudflare;
+                default = serviceConfig.access.mTLS.cloudflareAccess || (!serviceConfig.cloudflare && !serviceConfig.access.ssoGate.enable);
                 description = "Require a verified client certificate at Nginx or at a declared Cloudflare Access policy.";
               };
 

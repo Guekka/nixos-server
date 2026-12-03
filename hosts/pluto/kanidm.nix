@@ -74,12 +74,10 @@ in {
   my.services.kanidmAdmin = {
     hostname = adminDomain;
     upstream = "http://127.0.0.1:4000";
-    access.ssoGate.enable = false;
-    nginx.locations."^~ /" = {
-      basicAuthFile = config.sops.secrets.kanidm-admin-basic-auth.path;
-      extraConfig = ''
-        proxy_set_header Authorization "";
-      '';
+    cloudflare = true;
+    access.ssoGate = {
+      allowedGroups = ["kanidm_admin_ui_users"];
+      allowWebAppUsers = false;
     };
   };
 
@@ -115,24 +113,6 @@ in {
       format = "yaml";
       owner = "kanidm";
       group = "kanidm";
-      mode = "0400";
-    };
-
-    kanidm-admin-basic-auth = {
-      key = "kanidm-admin-basic-auth";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "nginx";
-      group = "nginx";
-      mode = "0400";
-    };
-
-    kanidm-admin-basic-auth-password = {
-      key = "kanidm-admin-basic-auth-password";
-      sopsFile = ./secrets.yaml;
-      format = "yaml";
-      owner = "root";
-      group = "root";
       mode = "0400";
     };
   };

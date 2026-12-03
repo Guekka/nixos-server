@@ -8,8 +8,8 @@ mean the app has to be open to everyone.
 
 - Put apps behind Nginx over HTTPS. Don't expose their backend ports.
 - Keep admin tools and anything that doesn't need public access on the VPN.
-- For apps people need to reach from the internet, start with both a client
-  certificate (mTLS) and a sign-in check at Nginx (the SSO gate).
+- For browser apps people need to reach from the internet, start with the SSO
+  gate. Don't require a client certificate as well unless the app needs it.
 - Keep the app's own login on. If it supports OIDC, use that for its login.
 
 mTLS checks the device's certificate. The SSO gate checks who's signed in before
@@ -20,7 +20,8 @@ phone app or an API client.
 ## When the defaults don't fit
 
 - **Admin tools:** Keep them on the VPN if possible. If one must be reachable
-  from the internet, require both mTLS and SSO.
+  from the internet, restrict the SSO gate to an admin-specific group and keep
+  the tool's own admin login.
 - **Invited browser users:** Keep the SSO gate. Require mTLS when everyone who
   needs access can set up a certificate.
 - **Phone apps and API clients:** Keep whichever checks work and use the app's
@@ -36,8 +37,9 @@ require the VPN or a strong app login. Whenever you leave both checks off, write
 down why and what protects the app instead. Turn off unused features, limit its
 data and permissions, keep it updated, and check what's exposed.
 
-Users need to reach Kanidm to sign in. Its admin interface is separate: protect
-it with the VPN or mTLS, and still require an admin login.
+Users need to reach Kanidm to sign in, so don't gate the identity provider.
+The separate admin UI uses the SSO gate and still requires an admin login.
+Keep the Kanidm CLI or host access available for recovery if SSO is down.
 
 ## Nix configuration
 
@@ -51,8 +53,8 @@ modules use the same endpoint settings. The client calls the remote endpoint
 only when there isn't a local OAuth2 Proxy client. Each host binds its own
 secret file.
 
-For direct access, Nginx redirects HTTP to HTTPS and checks client certificates
-by default. These servers use the same
+For direct access, Nginx redirects HTTP to HTTPS. It defaults to checking client
+certificates when the SSO gate is disabled. These servers use the same
 [client CA bundle](../certs/mtls-client-ca.pem), so the same certificate can work
 on more than one server. Nix evaluation fails if an app requires mTLS but its
 ingress or trust settings can't support it.
