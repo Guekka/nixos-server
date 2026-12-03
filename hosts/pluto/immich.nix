@@ -6,6 +6,11 @@
 }: let
   inherit ((import ../common/oidc-clients.nix config.site.domain).immich) registration;
 in {
+  sops.secrets.${config.my.nginxProxy.oidcClients.immich.secretName}.restartUnits = [
+    "kanidm.service"
+    "immich-server.service"
+  ];
+
   my.services.immich = {
     user = "immich";
     upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
@@ -168,7 +173,7 @@ in {
         clientId = "immich";
         clientSecret._secret = config.sops.secrets.${config.my.nginxProxy.oidcClients.immich.secretName}.path;
         scope = "openid email profile";
-        signingAlgorithm = "RS256";
+        signingAlgorithm = "ES256";
         buttonText = "Sign in with Kanidm";
         autoRegister = true;
         autoLaunch = false;
