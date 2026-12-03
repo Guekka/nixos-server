@@ -51,6 +51,6 @@
     vim
   ];
 
-  my.services.netdata.oidcSecretSource = ./secrets.yaml;
+  my.nginxProxy.oidcClients.netdata.secretSource = ./secrets.yaml;
   sops.secrets.pluto-borgbackup-passphrase.sopsFile = ./secrets.yaml;
 }
