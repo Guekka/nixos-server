@@ -1,7 +1,15 @@
-{pkgs, ...}: {
+{
+  config,
+  pkgs,
+  ...
+}: let
+  port = toString config.services.calibre-web.listen.port;
+in {
   services = {
     calibre-web = {
       enable = true;
+      listen.ip = "::1";
+      openFirewall = false;
       package = pkgs.unstable.calibre-web.overridePythonAttrs (old: {
         dependencies =
           old.dependencies
@@ -9,6 +17,10 @@
           ++ old.optional-dependencies.metadata;
       });
       options = {
+        reverseProxyAuth = {
+          enable = true;
+          header = "X-User";
+        };
         enableBookUploading = true;
         enableBookConversion = true;
         enableKepubify = true;
@@ -19,11 +31,13 @@
   };
 
   my.services.calibre = {
-    upstream = "http://[::1]:8083";
-    # Kobo sync and ebook clients use direct endpoints; proxy SSO and mTLS block them.
-    access.ssoGate.enable = false;
-    access.mTLS.enable = false;
-    nginx.locations."^~ /".extraConfig = ''
+    upstream = "http://[::1]:${port}";
+    # Kobo sync keeps Calibre-Web's token authentication rather than browser SSO.
+    access.ssoGate.excludedLocations = ["^~ /kobo/"];
+    nginx.extraConfig = ''
+      underscores_in_headers off;
+      ignore_invalid_headers on;
+
       # fix kobo sync
       proxy_busy_buffers_size   1024k;
       proxy_buffers   4 512k;
