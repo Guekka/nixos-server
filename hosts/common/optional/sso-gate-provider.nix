@@ -7,15 +7,7 @@
   authDomain = ssoEndpoint.publicDomain;
   clientId = "netdata";
   client = config.my.nginxProxy.oidcClients.${clientId};
-  scopes = ["email" "groups_name" "openid" "profile"];
 in {
-  my.nginxProxy.oidcClients.${clientId}.registration = {
-    displayName = "Shared SSO";
-    originLanding = "https://${authDomain}";
-    originUrl = [ssoEndpoint.redirectUrl];
-    scopeMaps = lib.genAttrs ["web_app_users" "paperless_admins" "grist_users" "karakeep_users" "kanidm_admin_ui_users"] (_group: scopes);
-  };
-
   sops.secrets = {
     ${client.secretName} = {
       owner = "kanidm";

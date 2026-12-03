@@ -5,7 +5,7 @@
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
-  domain = "bookmarks.${config.site.domain}";
+  client = (import ../oidc-clients.nix config.site.domain).karakeep;
 in {
   services.karakeep = {
     enable = true;
@@ -13,7 +13,7 @@ in {
     extraEnvironment = {
       PORT = builtins.toString port;
       DATA_DIR = dataDir;
-      NEXTAUTH_URL = "https://${domain}";
+      NEXTAUTH_URL = client.registration.originLanding;
       DISABLE_SIGNUPS = "false";
       DISABLE_NEW_RELEASE_CHECK = "true";
       OAUTH_WELLKNOWN_URL = "https://auth.${config.site.domain}/oauth2/openid/karakeep/.well-known/openid-configuration";
@@ -29,20 +29,9 @@ in {
   sops.secrets.karakeep-env.sopsFile = ../secrets.yaml;
 
   my.services.karakeep = {
-    subdomain = "bookmarks";
+    inherit (client) subdomain;
     upstream = "http://localhost:${toString port}";
     proxyWebsockets = true;
-    oidc = {
-      displayName = "Karakeep";
-      originLanding = "https://bookmarks.${config.site.domain}";
-      originUrl = ["https://bookmarks.${config.site.domain}/api/auth/callback/custom"];
-      # Karakeep supports public OIDC clients with PKCE, so it does not need a client secret.
-      public = true;
-      scopeMaps = {
-        karakeep_users = ["email" "openid" "profile"];
-        web_app_users = ["email" "openid" "profile"];
-      };
-    };
     access.ssoGate.allowedGroups = ["karakeep_users"];
     persistence."/persist/backup".directories = [
       {

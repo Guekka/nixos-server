@@ -21,7 +21,10 @@ in {
   my.nginxProxy.oidcClients =
     lib.mapAttrs (_clientId: client: {
       inherit (client) registration;
-      secretSource = client.secretSource or ./secrets.yaml;
+      secretSource =
+        if client.registration.public or false
+        then null
+        else client.secretSource or ./secrets.yaml;
     })
     oidcClients;
 
