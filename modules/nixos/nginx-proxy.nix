@@ -1,3 +1,15 @@
+# Apps declare their ingress in my.services. The wrapper turns those entries
+# into Nginx virtual hosts with upstream routing, TLS, and response headers.
+# Direct traffic redirects to HTTPS; Cloudflare tunnel traffic can use HTTP at
+# the origin while apps still see the public HTTPS URL.
+#
+# The SSO gate protects requests before they reach the app. A local OAuth2
+# Proxy supplies the auth locations when configured; otherwise Nginx sends
+# auth subrequests to the shared endpoint. Excluded paths keep app-level auth.
+#
+# Native app OIDC is separate from the gate. The wrapper collects client
+# settings for Kanidm and accepts explicit registrations for apps that run on
+# another host. It also collects persistence declarations from local services.
 {
   config,
   lib,
