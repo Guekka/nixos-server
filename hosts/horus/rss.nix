@@ -9,14 +9,9 @@ in {
     adminCredentialsFile = config.sops.secrets.minifluxEnv.path;
   };
 
-  services.nginx.virtualHosts."rss.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."/".proxyPass = "http://${host}";
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.rss = {
+    upstream = "http://${host}";
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/miniflux";
         mode = "0750";

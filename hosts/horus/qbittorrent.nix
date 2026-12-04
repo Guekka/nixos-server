@@ -1,4 +1,4 @@
-{config, ...}: let
+_: let
   uid = 9876;
   gid = 9877;
 in {
@@ -22,16 +22,10 @@ in {
     };
   };
 
-  services.nginx.virtualHosts."torrent.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:8081";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.qbittorrent = {
+    subdomain = "torrent";
+    upstream = "http://localhost:8081";
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/qbittorrent";
         user = "qbittorrent";

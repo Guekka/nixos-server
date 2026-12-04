@@ -1,4 +1,10 @@
-{config, ...}: {
+{
+  config,
+  outputs,
+  ...
+}: {
+  imports = [outputs.nixosModules.nginxProxy];
+
   services.nginx = {
     enable = true;
     recommendedTlsSettings = true;

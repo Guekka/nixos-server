@@ -4,6 +4,13 @@
   ...
 }: let
   appDir = "/var/lib/nextcloud";
+  webdavLocations = [
+    "/remote.php/dav"
+    "/remote.php/webdav"
+    "/public.php/webdav"
+    "/.well-known/caldav"
+    "/.well-known/carddav"
+  ];
 in {
   services.nextcloud = {
     enable = true;
@@ -61,13 +68,10 @@ in {
     after = ["postgresql.service"];
   };
 
-  services.nginx.virtualHosts.${config.services.nextcloud.hostName} = {
-    forceSSL = true;
-    useACMEHost = config.site.domain;
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.nextcloud = {
+    hostname = config.services.nextcloud.hostName;
+    access.ssoGate.excludedLocations = webdavLocations;
+    persistence."/persist/backup".directories = [
       {
         directory = appDir;
         user = "nextcloud";

@@ -6,6 +6,12 @@ keys:
   - &morpheus age1vtf22yevegwxqjewgc72z7hln8zaew42cuzschpend5w2e6aavzs2y0mjz
   - &admin age1fw57tgmyq8lgnn39su3tdstgxf8knuveezw23e70eye4nmgd7cpsa0u7cn
 creation_rules:
+  - path_regex: hosts/common/oidc-client-secrets.yaml$
+    key_groups:
+    - age:
+      - *horus
+      - *pluto
+      - *admin
   - path_regex: hosts/deimos/secrets.yaml$
     key_groups:
     - age:

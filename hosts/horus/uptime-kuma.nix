@@ -1,19 +1,13 @@
-{config, ...}: {
+_: {
   services.uptime-kuma = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."status.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:3001";
-      proxyWebsockets = true;
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.uptimeKuma = {
+    subdomain = "status";
+    port = 3001;
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/uptime-kuma";
         user = "uptime-kuma";

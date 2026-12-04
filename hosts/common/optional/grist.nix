@@ -14,23 +14,24 @@ in {
     environment = {
       TZ = config.time.timeZone;
       APP_ROOT_URL = "https://${domain}";
+      # Native OIDC requires Grist's full edition and an activation key. The
+      # community edition uses a trusted Nginx header, so Grist must stay behind
+      # this proxy and does not provide app-native OIDC for other clients.
+      GRIST_FORWARD_AUTH_HEADER = "X-Email";
     };
   };
 
-  services.nginx.virtualHosts."${domain}" = {
-    useACMEHost = config.site.domain;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
+  my.services.grist = {
+    inherit port;
+    proxyWebsockets = true;
+    access.ssoGate.allowedGroups = ["grist_users"];
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "root";
+        group = "root";
+        mode = "0750";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "root";
-      group = "root";
-      mode = "0750";
-    }
-  ];
 }
