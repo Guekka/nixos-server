@@ -33,7 +33,6 @@ in {
     # Location trackers authenticate with app tokens and cannot use browser
     # SSO or client certificates. Keep that exception to their ingestion APIs.
     access.ssoGate.excludedLocations = ingestionLocations;
-    access.mTLS.excludedLocations = ingestionLocations;
 
     persistence."/persist/backup".directories = [
       {

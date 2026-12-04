@@ -71,7 +71,6 @@ in {
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;
     access.ssoGate.excludedLocations = webdavLocations;
-    access.mTLS.excludedLocations = webdavLocations;
     persistence."/persist/backup".directories = [
       {
         directory = appDir;

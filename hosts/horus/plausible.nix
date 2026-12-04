@@ -13,7 +13,6 @@
     port = config.services.plausible.server.port;
     # Keep public tracking assets and event ingestion reachable without login.
     access.ssoGate.excludedLocations = ["/js/" "/api/event"];
-    access.mTLS.enable = false;
   };
 
   environment.etc = {

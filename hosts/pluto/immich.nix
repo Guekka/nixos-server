@@ -17,9 +17,8 @@ in {
     proxyWebsockets = true;
     oidcSecretSource = ./secrets.yaml;
     oidc = registration;
-    # Mobile flows use native OAuth; proxy SSO and mTLS would block the clients.
+    # Mobile flows use native OAuth; proxy SSO would block the clients.
     access.ssoGate.enable = false;
-    access.mTLS.enable = false;
     nginx.extraConfig = ''
       ## Per https://immich.app/docs/administration/reverse-proxy...
       client_max_body_size 50000M;

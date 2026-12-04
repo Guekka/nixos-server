@@ -17,7 +17,6 @@ in {
     # Native clients use Actual's OIDC flow and app API; a proxy gate or client
     # certificate would block those requests.
     access.ssoGate.enable = false;
-    access.mTLS.enable = false;
     persistence."/persist/backup".directories = [
       {
         directory = dataDir;

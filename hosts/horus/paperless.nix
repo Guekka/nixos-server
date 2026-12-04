@@ -43,7 +43,6 @@ in {
       allowedGroups = ["paperless_admins"];
       excludedLocations = ["/api/"];
     };
-    access.mTLS.enable = false;
     upstream = "http://localhost:${toString port}";
     persistence = {
       "/persist/backup".directories = [

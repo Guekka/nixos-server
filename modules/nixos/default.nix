@@ -1,9 +1,4 @@
 {
-  nginxProxy = {
-    imports = [
-      ./nginx-proxy.nix
-      ./nginx-proxy-mtls.nix
-    ];
-  };
+  nginxProxy = import ./nginx-proxy.nix;
   wallabag = import ./wallabag.nix;
 }

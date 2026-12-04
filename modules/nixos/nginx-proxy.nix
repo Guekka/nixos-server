@@ -163,16 +163,11 @@
     lib.mkMerge [
       service.nginx
       {
-        # Tunnel origins must not redirect to HTTPS. For Access mTLS, the edge
-        # verifies the certificate and the wrapper exposes only loopback HTTP.
-        addSSL = lib.mkForce (service.cloudflare && !service.access.mTLS.cloudflareAccess);
+        # Tunnel origins must not redirect to HTTPS.
+        addSSL = lib.mkForce service.cloudflare;
         forceSSL = lib.mkForce (!service.cloudflare);
         enableACME = lib.mkForce false;
-        useACMEHost = lib.mkForce (
-          if service.access.mTLS.cloudflareAccess
-          then null
-          else config.site.domain
-        );
+        useACMEHost = lib.mkForce config.site.domain;
         extraConfig = lib.mkAfter (serviceHeaders service);
         locations =
           lib.optionalAttrs (
@@ -192,9 +187,6 @@
       (lib.mkIf (serviceSsoGateEnabled service && service.access.ssoGate.excludedLocations != []) {
         locations = serviceSsoGateExcludedLocations service;
       })
-      {
-        locations = lib.genAttrs service.access.mTLS.excludedLocations (_location: serviceProxyLocationSettings service);
-      }
       (lib.mkIf (serviceSsoGateEnabled service) {
         locations."@redirectToSsoGateLogin".return = lib.mkForce ssoGateLoginRedirect;
       })
@@ -328,9 +320,7 @@ in {
   };
 
   options.my.services = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({name, ...} @ serviceArgs: let
-      serviceConfig = serviceArgs.config;
-    in {
+    type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
       options = {
         user = lib.mkOption {
           type = lib.types.nullOr lib.types.str;
@@ -411,24 +401,6 @@ in {
                 type = lib.types.listOf lib.types.str;
                 default = [];
                 description = "Nginx locations that bypass the SSO gate and keep app authentication.";
-              };
-
-              mTLS.enable = lib.mkOption {
-                type = lib.types.bool;
-                default = serviceConfig.access.mTLS.cloudflareAccess || (!serviceConfig.cloudflare && !serviceConfig.access.ssoGate.enable);
-                description = "Require a verified client certificate at Nginx or at a declared Cloudflare Access policy.";
-              };
-
-              mTLS.cloudflareAccess = lib.mkOption {
-                type = lib.types.bool;
-                default = false;
-                description = "Declare an externally managed Cloudflare Access mTLS policy and restrict the Nginx origin to loopback HTTP. This does not configure or verify the edge policy.";
-              };
-
-              mTLS.excludedLocations = lib.mkOption {
-                type = lib.types.listOf lib.types.str;
-                default = [];
-                description = "Nginx URL prefixes that do not require a client certificate.";
               };
             };
           };
