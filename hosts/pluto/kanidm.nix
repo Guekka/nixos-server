@@ -79,7 +79,7 @@ in {
     upstream = "http://127.0.0.1:4000";
     cloudflare = true;
     access.ssoGate = {
-      allowedGroups = ["kanidm_admin_ui_users"];
+      allowedGroups = ["web_app_users"];
       allowWebAppUsers = false;
     };
   };
