@@ -11,16 +11,10 @@
     };
   };
 
-  services.nginx.virtualHosts."wiki.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:${toString config.services.wiki-js.settings.port}";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.wikiJs = {
+    subdomain = "wiki";
+    port = config.services.wiki-js.settings.port;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/wiki-js";
         user = "wiki-js";

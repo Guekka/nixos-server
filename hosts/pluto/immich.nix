@@ -3,20 +3,27 @@
   lib,
   pkgs,
   ...
-}: {
-  services.nginx.virtualHosts."immich.${config.site.domain}" = {
-    extraConfig = ''
+}: let
+  inherit ((import ../common/oidc-clients.nix config.site.domain).immich) registration;
+in {
+  sops.secrets.${config.my.nginxProxy.oidcClients.immich.secretName}.restartUnits = [
+    "kanidm.service"
+    "immich-server.service"
+  ];
+
+  my.services.immich = {
+    user = "immich";
+    upstream = "http://${config.services.immich.host}:${toString config.services.immich.port}";
+    proxyWebsockets = true;
+    oidcSecretSource = ./secrets.yaml;
+    oidc = registration;
+    # Mobile flows use native OAuth; proxy SSO and mTLS would block the clients.
+    access.ssoGate.enable = false;
+    access.mTLS.enable = false;
+    nginx.extraConfig = ''
       ## Per https://immich.app/docs/administration/reverse-proxy...
       client_max_body_size 50000M;
     '';
-
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-
-    locations."/" = {
-      proxyPass = "http://${config.services.immich.host}:${toString config.services.immich.port}";
-      proxyWebsockets = true;
-    };
   };
 
   services.immich = {
@@ -160,6 +167,18 @@
 
       passwordLogin.enabled = true;
 
+      oauth = {
+        enabled = true;
+        issuerUrl = "https://auth.${config.site.domain}/oauth2/openid/immich";
+        clientId = "immich";
+        clientSecret._secret = config.sops.secrets.${config.my.nginxProxy.oidcClients.immich.secretName}.path;
+        scope = "openid email profile";
+        signingAlgorithm = "ES256";
+        buttonText = "Sign in with Kanidm";
+        autoRegister = true;
+        autoLaunch = false;
+      };
+
       storageTemplate = {
         enabled = true;
         hashVerificationEnabled = true;
@@ -225,7 +244,7 @@
       };
 
       server = {
-        externalDomain = "https://immich.${config.site.domain}";
+        externalDomain = registration.originLanding;
         loginPageMessage = "";
         publicUsers = true;
       };
@@ -234,11 +253,11 @@
     };
     settings.notifications.smtp = {
       enabled = true;
-      from = "Immich <immich@bizel.fr>";
-      replyTo = "immich@bizel.fr";
+      from = "Immich <immich@${config.site.domain}>";
+      replyTo = "immich@${config.site.domain}";
       transport = {
-        inherit (config.bizel.smtp) host port secure ignoreCert username;
-        password._secret = config.bizel.smtp.passwordFile;
+        inherit (config.services.smtp) host port secure ignoreCert username;
+        password._secret = config.services.smtp.passwordFile;
       };
     };
     environment = {
@@ -254,14 +273,12 @@
   systemd.services.immich-server.serviceConfig = {
     PrivateDevices = lib.mkForce false;
     DeviceAllow = "/dev/dri/renderD128 rwm";
-    SupplementaryGroups = [config.bizel.smtp.group];
+    SupplementaryGroups = [config.services.smtp.group];
   };
 
-  environment.persistence."/persist/backup".directories = [
+  my.services.immich.persistence."/persist/backup".directories = [
     {
       directory = config.services.immich.mediaLocation;
-      user = "immich";
-      group = "immich";
       mode = "0750";
     }
   ];

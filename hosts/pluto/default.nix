@@ -11,7 +11,7 @@
     ../common/optional/dyndns.nix
     ../common/optional/fail2ban.nix
     ../common/optional/grist.nix
-    ../common/optional/immich.nix
+    ./immich.nix
     ../common/optional/impermanence/impermanence.nix
     ../common/optional/karakeep.nix
     ../common/optional/kavita.nix
@@ -23,10 +23,12 @@
     ../common/optional/podman.nix
     ../common/optional/postgresql.nix
     ../common/optional/stash.nix
-    ../common/optional/trek.nix
+    ./trek.nix
     ../common/optional/trilium.nix
     ../common/optional/yamtrack.nix
+    ../common/optional/sso-gate-provider.nix
 
+    ./kanidm.nix
     ./hardware-configuration.nix
   ];
 

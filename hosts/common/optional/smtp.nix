@@ -3,7 +3,7 @@
   lib,
   ...
 }: {
-  options.bizel.smtp = {
+  options.services.smtp = {
     host = lib.mkOption {
       type = lib.types.str;
       description = "Hostname of the SMTP submission server.";
@@ -45,11 +45,11 @@
   };
 
   config = {
-    users.groups.${config.bizel.smtp.group} = {};
+    users.groups.${config.services.smtp.group} = {};
 
     sops.secrets.smtp-password = {
       owner = "root";
-      group = config.bizel.smtp.group;
+      group = config.services.smtp.group;
       mode = "0440";
     };
   };

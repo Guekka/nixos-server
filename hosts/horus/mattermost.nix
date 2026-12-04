@@ -15,17 +15,10 @@
     ];
   };
 
-  services.nginx.virtualHosts."mattermost.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:8065";
-      proxyWebsockets = true;
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.mattermost = {
+    port = 8065;
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/mattermost";
         mode = "0750";

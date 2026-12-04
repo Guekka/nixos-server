@@ -6,18 +6,13 @@
     };
   };
 
-  services.nginx.virtualHosts."gokapi.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString config.services.gokapi.environment.GOKAPI_PORT}";
-    };
+  my.services.gokapi = {
+    upstream = "http://localhost:${toString config.services.gokapi.environment.GOKAPI_PORT}";
+    persistence."/persist/nobackup".directories = [
+      {
+        directory = "/var/lib/gokapi";
+        user = "gokapi";
+      }
+    ];
   };
-
-  environment.persistence."/persist/nobackup".directories = [
-    {
-      directory = "/var/lib/gokapi";
-      user = "gokapi";
-      group = "gokapi";
-    }
-  ];
 }

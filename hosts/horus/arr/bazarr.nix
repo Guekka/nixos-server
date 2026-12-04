@@ -1,18 +1,11 @@
-{config, ...}: {
+_: {
   services.bazarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."bazarr.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:6767";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.bazarr = {
+    port = 6767;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/bazarr";
         user = "bazarr";

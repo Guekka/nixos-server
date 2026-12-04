@@ -12,15 +12,9 @@ in {
 
   sops.secrets.kavita-token-key.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts."kavita.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:${toString port}";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.kavita = {
+    inherit port;
+    persistence."/persist/backup".directories = [
       {
         directory = config.services.kavita.dataDir;
         mode = "0750";

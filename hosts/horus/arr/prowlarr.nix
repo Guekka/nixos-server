@@ -1,18 +1,11 @@
-{config, ...}: {
+_: {
   services.prowlarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."prowlarr.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:9696";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.prowlarr = {
+    port = 9696;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/private/prowlarr";
         user = "prowlarr";

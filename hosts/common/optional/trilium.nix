@@ -1,4 +1,4 @@
-{config, ...}: let
+_: let
   dataDir = "/var/lib/trilium";
   port = 42710;
 in {
@@ -7,19 +7,14 @@ in {
     inherit dataDir port;
   };
 
-  services.nginx.virtualHosts."trilium.${config.site.domain}" = {
-    locations."/" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
-    useACMEHost = config.site.domain;
+  my.services.trilium = {
+    inherit port;
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "trilium";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "trilium";
-      group = "trilium";
-    }
-  ];
 }
