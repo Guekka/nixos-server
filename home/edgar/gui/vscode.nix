@@ -2,7 +2,10 @@
   programs.vscode = {
     enable = true;
     # Prebuilt extensions such as Copilot need native OpenSSL libraries.
-    package = pkgs.unstable.vscode-fhs;
+    package = pkgs.unstable.vscode.fhsWithPackages (fhsPkgs: [
+      fhsPkgs.libffi.dev
+      fhsPkgs.pkg-config
+    ]);
 
     mutableExtensionsDir = true;
 
