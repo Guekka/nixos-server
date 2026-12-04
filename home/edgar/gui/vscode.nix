@@ -1,20 +1,11 @@
-{
-  lib,
-  pkgs,
-  ...
-}: {
+{pkgs, ...}: {
   programs.vscode = {
     enable = true;
-    # Copilot's proxy TLS parser needs native OpenSSL libraries at runtime.
-    package = pkgs.unstable.vscode.overrideAttrs (old: {
-      preFixup =
-        (old.preFixup or "")
-        + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
-          gappsWrapperArgs+=(
-            --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [pkgs.unstable.openssl]}
-          )
-        '';
-    });
+    # Prebuilt extensions such as Copilot need native OpenSSL libraries.
+    package = pkgs.unstable.vscode.fhsWithPackages (fhsPkgs: [
+      fhsPkgs.libffi.dev
+      fhsPkgs.pkg-config
+    ]);
 
     mutableExtensionsDir = true;
 
