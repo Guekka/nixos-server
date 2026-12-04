@@ -1,14 +1,16 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   dataDir = "/var/lib/dawarich";
   port = 51763;
   domain = "location.${config.site.domain}";
+  ingestionLocations = [
+    "/api/v1/overland/"
+    "/api/v1/owntracks/"
+    "/api/v1/traccar/"
+  ];
 in {
   services.dawarich = {
     enable = true;
+    configureNginx = false;
     webPort = port;
     unixSocket = null;
     localDomain = domain;
@@ -18,26 +20,26 @@ in {
       APPLICATION_PROTOCOL = "http";
     };
   };
-  services.nginx.virtualHosts.${domain}.locations."@proxy" = {
-    recommendedProxySettings = lib.mkForce false;
+  my.services.dawarich = {
+    subdomain = "location";
+    inherit port;
+    location = "@proxy";
+    proxyWebsockets = true;
+    # The wrapper supplies proxy headers and serves Dawarich's static assets.
+    nginx = {
+      root = "${config.services.dawarich.package}/public/";
+      locations."/".tryFiles = "$uri @proxy";
+    };
+    # Location trackers authenticate with app tokens and cannot use browser
+    # SSO or client certificates. Keep that exception to their ingestion APIs.
+    access.ssoGate.excludedLocations = ingestionLocations;
 
-    extraConfig = ''
-      proxy_set_header Upgrade $http_upgrade;
-      proxy_set_header Connection $connection_upgrade;
-
-      proxy_set_header Host $host;
-      proxy_set_header X-Real-IP $remote_addr;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-      proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
-    '';
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "dawarich";
+        group = "dawarich";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "dawarich";
-      group = "dawarich";
-    }
-  ];
 }

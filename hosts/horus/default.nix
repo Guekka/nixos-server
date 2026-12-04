@@ -9,9 +9,10 @@
     ../common/optional/netdata.nix
     ../common/optional/nfs.nix
     ../common/optional/nginx.nix
+    ../common/optional/sso-gate-client.nix
     ../common/optional/smtp.nix
     ../common/optional/smtp-account.nix
-    ./actualbudget.nix
+    ../common/optional/actualbudget.nix
     ./calibre-server.nix
     ./grocy.nix
     ./hardware-configuration.nix

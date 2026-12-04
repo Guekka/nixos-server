@@ -17,17 +17,10 @@ in {
   };
 
   users.users.nginx.extraGroups = ["hedgedoc"];
-  services.nginx.virtualHosts."${url}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.hedgedoc = {
+    upstream = "http://localhost:${toString port}";
+    proxyWebsockets = true;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/hedgedoc";
         mode = "0700";

@@ -1,8 +1,4 @@
-{
-  config,
-  lib,
-  ...
-}: {
+{config, ...}: {
   services.grocy = {
     enable = true;
     hostName = "grocy.${config.site.domain}";
@@ -13,12 +9,8 @@
     };
   };
 
-  services.nginx.virtualHosts.${config.services.grocy.hostName} = {
-    useACMEHost = config.site.domain;
-    enableACME = lib.mkForce false;
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [config.services.grocy.dataDir];
+  my.services.grocy = {
+    hostname = config.services.grocy.hostName;
+    persistence."/persist/backup".directories = [config.services.grocy.dataDir];
   };
 }

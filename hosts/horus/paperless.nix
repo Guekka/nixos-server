@@ -4,21 +4,61 @@
   ...
 }: let
   port = 53214;
-  virtualHost = "paperless.${config.site.domain}";
+  clientId = "paperless";
+  client = (import ../common/oidc-clients.nix config.site.domain).${clientId};
+  inherit (client) providerId registration;
+  authDomain = "auth.${config.site.domain}";
+
+  oidcProviderConfig = {
+    openid_connect = {
+      APPS = [
+        {
+          provider_id = providerId;
+          name = "Kanidm";
+          client_id = clientId;
+          secret = config.sops.placeholder.${config.my.nginxProxy.oidcClients.${clientId}.secretName};
+          settings = {
+            server_url = "https://${authDomain}/oauth2/openid/${clientId}/.well-known/openid-configuration";
+            token_auth_method = "client_secret_basic";
+          };
+        }
+      ];
+      SCOPE = ["openid" "email" "profile" "groups_name"];
+    };
+  };
 
   postConsumeScript = pkgs.writeShellScript "post-consume.sh" ''
-    # paperless sets new files as 700, we want them to be 750 so that nextcloud can read them
-    # we process all files just in case, it's very fast anyway
+    # Paperless sets new files as 700; Nextcloud needs 750 to read them.
     chmod -R 750 ${config.services.paperless.mediaDir}
   '';
 
-  # systemd service has restricted file access, so we need to copy the script to a location where it can be executed
   postConsumeScriptPath = "${config.services.paperless.dataDir}/post-consume.sh";
 in {
+  my.services.paperless = {
+    user = "paperless";
+    oidc = registration;
+    oidcSecretSource = client.secretSource;
+    access.ssoGate = {
+      allowWebAppUsers = false;
+      allowedGroups = ["paperless_admins"];
+      excludedLocations = ["/api/"];
+    };
+    upstream = "http://localhost:${toString port}";
+    persistence = {
+      "/persist/backup".directories = [
+        {
+          directory = config.services.paperless.dataDir;
+          mode = "0750";
+        }
+      ];
+    };
+  };
   services.paperless = {
     enable = true;
+    consumptionDir = "/shared/edgar/documents/paperless";
+    consumptionDirIsPublic = true;
     settings = {
-      PAPERLESS_URL = "https://${virtualHost}";
+      PAPERLESS_URL = registration.originLanding;
       PAPERLESS_OCR_LANGUAGE = "fra+eng";
       PAPERLESS_OCR_USER_ARGS = ''
         {
@@ -35,34 +75,32 @@ in {
       PAPERLESS_FILENAME_FORMAT = "{{ owner_username }}/{{ document_type }}/{{ correspondent }}/{{ created_year }} - {{ title }}";
       PAPERLESS_FILENAME_FORMAT_REMOVE_NONE = true;
       PAPERLESS_POST_CONSUME_SCRIPT = postConsumeScriptPath;
+      PAPERLESS_APPS = "allauth.socialaccount.providers.openid_connect";
+      PAPERLESS_SOCIAL_AUTO_SIGNUP = true;
+      PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS = true;
+      PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "paperless_admins";
     };
+    environmentFile = config.sops.templates.paperless-oidc-env.path;
     inherit port;
     passwordFile = config.sops.secrets.paperless.path;
-    consumptionDir = "/shared/edgar/documents/paperless";
-    consumptionDirIsPublic = true;
   };
 
-  # make the script accessible by paperless
+  sops.secrets.paperless.sopsFile = ./secrets.yaml;
+
+  sops.templates = {
+    paperless-oidc-env = {
+      content = ''
+        PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
+      '';
+      owner = "paperless";
+      group = "paperless";
+      mode = "0400";
+    };
+  };
+
   systemd.tmpfiles.rules = [
     "L+ ${postConsumeScriptPath} - - - - ${postConsumeScript}"
   ];
-
-  services.nginx.virtualHosts."${virtualHost}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."/".proxyPass = "http://localhost:${toString port}";
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
-      {
-        directory = config.services.paperless.dataDir;
-        mode = "0750";
-        user = "paperless";
-        group = "paperless";
-      }
-    ];
-  };
 
   services.postgresql = {
     ensureUsers = [
@@ -71,12 +109,6 @@ in {
         ensureDBOwnership = true;
       }
     ];
-    ensureDatabases = [
-      "paperless"
-    ];
-  };
-
-  sops.secrets.paperless = {
-    sopsFile = ./secrets.yaml;
+    ensureDatabases = ["paperless"];
   };
 }

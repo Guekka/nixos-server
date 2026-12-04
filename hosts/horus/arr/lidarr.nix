@@ -1,18 +1,11 @@
-{config, ...}: {
+_: {
   services.lidarr = {
     enable = true;
   };
 
-  services.nginx.virtualHosts."lidarr.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-    forceSSL = true;
-    locations."^~ /" = {
-      proxyPass = "http://127.0.0.1:8686";
-    };
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
+  my.services.lidarr = {
+    port = 8686;
+    persistence."/persist/backup".directories = [
       {
         directory = "/var/lib/lidarr";
         user = "lidarr";

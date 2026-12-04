@@ -5,7 +5,7 @@
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
-  domain = "bookmarks.${config.site.domain}";
+  client = (import ../oidc-clients.nix config.site.domain).karakeep;
 in {
   services.karakeep = {
     enable = true;
@@ -13,9 +13,12 @@ in {
     extraEnvironment = {
       PORT = builtins.toString port;
       DATA_DIR = dataDir;
-      NEXTAUTH_URL = "https://${domain}";
-      DISABLE_SIGNUPS = "true";
+      NEXTAUTH_URL = client.registration.originLanding;
+      DISABLE_SIGNUPS = "false";
       DISABLE_NEW_RELEASE_CHECK = "true";
+      OAUTH_WELLKNOWN_URL = "https://auth.${config.site.domain}/oauth2/openid/karakeep/.well-known/openid-configuration";
+      OAUTH_CLIENT_ID = "karakeep";
+      OAUTH_PROVIDER_NAME = "Kanidm";
     };
     environmentFile = config.sops.secrets.karakeep-env.path;
   };
@@ -25,19 +28,17 @@ in {
 
   sops.secrets.karakeep-env.sopsFile = ../secrets.yaml;
 
-  services.nginx.virtualHosts.${domain} = {
-    locations."/" = {
-      proxyPass = "http://localhost:${toString port}";
-      proxyWebsockets = true;
-    };
-    useACMEHost = config.site.domain;
+  my.services.karakeep = {
+    inherit (client) subdomain;
+    upstream = "http://localhost:${toString port}";
+    proxyWebsockets = true;
+    access.ssoGate.allowedGroups = ["karakeep_users"];
+    persistence."/persist/backup".directories = [
+      {
+        directory = dataDir;
+        user = "karakeep";
+        group = "karakeep";
+      }
+    ];
   };
-
-  environment.persistence."/persist/backup".directories = [
-    {
-      directory = dataDir;
-      user = "karakeep";
-      group = "karakeep";
-    }
-  ];
 }

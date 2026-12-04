@@ -16,20 +16,14 @@
     owner = "wallabag";
   };
 
-  services.nginx.virtualHosts."wallabag.${config.site.domain}" = {
-    useACMEHost = config.site.domain;
-  };
-
-  environment.persistence."/persist/backup" = {
-    directories = [
-      {
-        directory = "/var/lib/wallabag";
-        user = "wallabag";
-        group = "wallabag";
-        mode = "0700";
-      }
-    ];
-  };
+  my.services.wallabag.persistence."/persist/backup".directories = [
+    {
+      directory = "/var/lib/wallabag";
+      user = "wallabag";
+      group = "wallabag";
+      mode = "0700";
+    }
+  ];
 
   services.postgresql = {
     ensureUsers = [

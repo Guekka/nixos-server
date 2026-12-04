@@ -1,9 +1,9 @@
-_: {
+{config, ...}: {
   # Shared SMTP account settings for hosts that send application mail.
-  bizel.smtp = {
+  services.smtp = {
     host = "smtp.purelymail.com";
     port = 587;
-    username = "immich@bizel.fr";
+    username = "immich@${config.site.domain}";
   };
 
   sops.secrets.smtp-password = {

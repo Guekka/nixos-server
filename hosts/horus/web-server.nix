@@ -1,21 +1,12 @@
-{config, ...}: {
-  services.nginx.virtualHosts."files.${config.site.domain}" = {
-    forceSSL = true;
-    useACMEHost = config.site.domain;
-    root = "/var/www/files";
-
-    locations."/private/" = {
-      basicAuthFile = config.sops.secrets.webServerPrivatePass.path;
+_: {
+  my.services.files = {
+    # Public downloads stay open; only the private directory uses the SSO gate.
+    location = "^~ /private/";
+    access.ssoGate.excludedLocations = ["/"];
+    nginx = {
+      root = "/var/www/files";
+      locations."/".tryFiles = "$uri $uri/ =404";
     };
-  };
-
-  sops.secrets.webServerPrivatePass = {
-    sopsFile = ./secrets.yaml;
-    owner = "nginx";
-    group = "nginx";
-  };
-
-  environment.persistence = {
-    "/persist/backup".directories = ["/var/www/files"];
+    persistence."/persist/backup".directories = ["/var/www/files"];
   };
 }
