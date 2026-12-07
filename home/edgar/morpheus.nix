@@ -4,6 +4,21 @@
   pkgs,
   ...
 }: let
+  pingidStartup = pkgs.writeShellApplication {
+    name = "pingid-startup";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.jq
+      pkgs.unstable.niri
+      pkgs.ydotool
+    ];
+    runtimeEnv = {
+      PINGID_EXECUTABLE = "/wine/drive_c/Program Files (x86)/Ping Identity/PingID/PingID.exe";
+      PINGID_UNLOCK_CODE_FILE = config.sops.secrets."pingid-unlock-code".path;
+      PINGID_WINE = lib.getExe' pkgs.wineWow64Packages.waylandFull "wine";
+    };
+    text = builtins.readFile ./pingid-startup.sh;
+  };
   morpheusUsername = builtins.getEnv "MORPHEUS_HOME_USERNAME";
   morpheusGitName = builtins.getEnv "MORPHEUS_GIT_NAME";
   morpheusGitEmail = builtins.getEnv "MORPHEUS_GIT_EMAIL";
@@ -29,6 +44,31 @@ in {
   };
 
   nix.extraOptions = "!include ${config.sops.templates."nix.conf".path}";
+
+  programs.niri.settings = with config.lib.niri.actions; {
+    binds = {
+      "Mod+Alt+P".action = focus-workspace "pingid";
+      "Mod+Tab".action = focus-workspace-previous;
+    };
+
+    window-rules = [
+      {
+        matches = [{title = "PingID";}];
+        open-on-workspace = "pingid";
+        open-focused = false;
+      }
+    ];
+
+    workspaces.pingid = {};
+
+    spawn-at-startup = [
+      {
+        command = [
+          (lib.getExe pingidStartup)
+        ];
+      }
+    ];
+  };
 
   # Read private host settings from the ignored local .env during impure evaluation.
   home.username =
