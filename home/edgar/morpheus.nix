@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   ...
@@ -18,6 +19,16 @@ in {
 
     ./gui
   ];
+
+  sops = {
+    secrets."nix-access-tokens".sopsFile = ../../hosts/common/secrets.yaml;
+
+    templates."nix.conf".content = ''
+      access-tokens = ${config.sops.placeholder."nix-access-tokens"}
+    '';
+  };
+
+  nix.extraOptions = "!include ${config.sops.templates."nix.conf".path}";
 
   # Read private host settings from the ignored local .env during impure evaluation.
   home.username =

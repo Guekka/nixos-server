@@ -4,6 +4,18 @@
   lib,
   ...
 }: {
+  sops = {
+    secrets."nix-access-tokens".sopsFile = ../secrets.yaml;
+
+    templates."nix.conf" = {
+      content = ''
+        access-tokens = ${config.sops.placeholder."nix-access-tokens"}
+      '';
+      owner = "edgar";
+      mode = "0400";
+    };
+  };
+
   nix = {
     daemonCPUSchedPolicy = "idle";
     extraOptions = "!include ${config.sops.templates."nix.conf".path}";
