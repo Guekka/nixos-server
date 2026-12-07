@@ -107,6 +107,15 @@ in {
     };
   };
 
+  programs.ssh = {
+    enable = true;
+    settings."github.com" = {
+      HostName = "ssh.github.com";
+      Port = 443;
+      User = "git";
+    };
+  };
+
   wallpaper = ./gui/background21.png;
 
   home.packages = [
