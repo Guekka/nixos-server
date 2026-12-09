@@ -8,6 +8,11 @@
   imports = [
     inputs.stylix.homeModules.stylix
   ];
+
+  # Darkman runs its theme script when its service starts. Keep the base
+  # profile's active theme marker so startup does not repeat specialization.
+  xdg.dataFile."home-manager/specialisation".text = lib.mkDefault config.stylix.polarity;
+
   stylix = {
     enable = true;
     autoEnable = true;
