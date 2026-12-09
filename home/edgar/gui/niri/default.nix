@@ -394,7 +394,7 @@ in {
       (withCommand (lib.getExe keepassxcWorkspaceWatcher))
       (withCommand (lib.getExe pkgs.albert))
       (withCommand (lib.getExe pkgs.keepassxc))
-      (withCommand (lib.getExe pkgs.unstable.beeper))
+      (withCommand config.home.sessionVariables.BEEPER_LINKS_LAUNCHER)
       (withCommand (lib.getExe pkgs.xwayland-satellite))
       (withCommand (lib.getExe pkgs.waybar))
     ];

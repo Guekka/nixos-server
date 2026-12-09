@@ -241,6 +241,7 @@ in {
   wallpaper = ./gui/background21.png;
 
   home.packages = [
+    pkgs.xdg-utils
     pkgs.maven
     pkgs.unstable.bruno
     pkgs.unstable.bruno-cli
@@ -280,7 +281,31 @@ in {
 
   home.sessionVariables = {
     ACMD_TOOLING_DIR = morpheusAcmdToolingDir;
+    BROWSER = lib.mkForce "/opt/google/chrome/google-chrome";
     JAVA_HOME = "${pkgs.jdk25_headless}";
     AR_USER = morpheusUsername;
+  };
+
+  xdg.desktopEntries.google-chrome = {
+    name = "Google Chrome";
+    genericName = "Web Browser";
+    exec = "/opt/google/chrome/google-chrome %U";
+    icon = "/opt/google/chrome/product_logo_48.png";
+    terminal = false;
+    type = "Application";
+    categories = ["Network" "WebBrowser"];
+    mimeType = [
+      "text/html"
+      "application/xhtml+xml"
+      "x-scheme-handler/http"
+      "x-scheme-handler/https"
+    ];
+  };
+
+  xdg.mimeApps.defaultApplications = {
+    "default-web-browser" = lib.mkForce ["google-chrome.desktop"];
+    "text/html" = lib.mkForce ["google-chrome.desktop"];
+    "x-scheme-handler/http" = lib.mkForce ["google-chrome.desktop"];
+    "x-scheme-handler/https" = lib.mkForce ["google-chrome.desktop"];
   };
 }
