@@ -23,7 +23,7 @@
 
   programs.niri = {
     enable = true;
-    package = pkgs.niri;
+    package = pkgs.unstable.niri;
   };
   hardware.uinput.enable = true;
   programs.ydotool.enable = true;
