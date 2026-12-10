@@ -31,6 +31,7 @@
       ./nix-index.nix
       ./ripgrep.nix
       ./rclone.nix
+      ./ssh.nix
       ./starship.nix
       ./stylix.nix
       ./top.nix

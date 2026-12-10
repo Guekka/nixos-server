@@ -48,7 +48,6 @@ in {
         };
       }
       // lib.genAttrs (builtins.attrNames outputs.nixosConfigurations) (_: {
-        User = config.home.username;
         ProxyCommand = "${pkgs.tailscale}/bin/tailscale --socket=$XDG_RUNTIME_DIR/tailscaled.sock nc %h %p";
       });
   };
