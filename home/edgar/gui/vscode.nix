@@ -109,5 +109,6 @@
 
   myHome.impermanence.passthrough."/persist/nobackup".directories = [
     ".config/Code"
+    ".local/share/kilo"
   ];
 }
