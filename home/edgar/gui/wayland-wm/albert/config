@@ -13,6 +13,9 @@ terminal=kitty
 use_keywords=true
 use_non_localized_name=true
 
+[bluetooth]
+enabled=false
+
 [calculator_qalculate]
 enabled=true
 parsing_mode=0
