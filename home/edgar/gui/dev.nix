@@ -4,6 +4,7 @@ in {
   home.packages = with pkgs.jetbrains;
   with pkgs; [
     # CLion 2026.2.4.1 is marked insecure in nixpkgs; add it back once patched.
+    # (pluginify clion)
     (pluginify idea)
 
     qtcreator
