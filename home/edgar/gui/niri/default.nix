@@ -129,7 +129,8 @@ in {
       warp-mouse-to-focus.enable = true;
     };
 
-    screenshot-path = "~/Pictures/Screenshots/%Y-%m-%dT%H:%M:%S.png";
+    screenshot.path = "~/Pictures/Screenshots/%Y-%m-%dT%H:%M:%S.png";
+    cursor.hide-when-typing = true;
     binds = with config.lib.niri.actions; let
       sh = spawn "sh" "-c";
     in
@@ -272,6 +273,7 @@ in {
       always-center-single-column = true;
       center-focused-column = "on-overflow";
       empty-workspace-above-first = false;
+      background-color = "#000000";
 
       preset-column-widths = [
         {proportion = 1.0 / 3.0;}
@@ -316,7 +318,7 @@ in {
         inherit (m) name;
         value = with m; {
           enable = enabled;
-          background-color = "#000000";
+          layout.background-color = "#000000";
           mode = {
             inherit width;
             inherit height;
