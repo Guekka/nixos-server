@@ -13,8 +13,9 @@
 
       ./atuin.nix
       ./bash.nix
-      ./beeper-timestamp-converter.nix
       ./bat.nix
+      ./beeper-timestamp-converter.nix
+      ./beets.nix
       ./calendar.nix
       ./direnv.nix
       ./eza.nix
