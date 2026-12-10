@@ -1,9 +1,12 @@
 {
+  lib,
   pkgs,
   config,
   ...
 }: {
   programs.fish.enable = true;
+  services.userborn.enable = lib.mkDefault true;
+
   users = {
     mutableUsers = false;
     users = {
