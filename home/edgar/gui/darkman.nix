@@ -64,6 +64,17 @@
   # restart darkman after switching to new configuration
   systemd.user.services.darkman.Unit.X-SwitchMethod = "restart";
 
+  # The home-manager module sets BindsTo=graphical-session.target, which makes
+  # darkman pull the session target up whenever it is (re)started. When that
+  # happens while niri is not in the transaction -- e.g. darkman restarted on
+  # a config switch or during session teardown -- graphical-session.target is
+  # reached without a compositor, so xdg-desktop-portal-gnome starts with no
+  # XDG_SESSION_TYPE and degrades to "Non-compatible display server, exposing
+  # settings only", losing the ScreenCast backend. PartOf= is enough to stop
+  # darkman with the session (as hypridle/swaync/awww already do).
+  systemd.user.services.darkman.Unit.BindsTo = lib.mkForce [];
+  systemd.user.services.darkman.Unit.After = ["graphical-session.target"];
+
   xdg.portal = {
     enable = true;
     extraPortals = [pkgs.darkman];
