@@ -26,9 +26,10 @@
       description = "Whether SMTP clients skip TLS certificate validation.";
     };
 
-    username = lib.mkOption {
+    usernameFile = lib.mkOption {
       type = lib.types.str;
-      description = "SMTP username or account identifier.";
+      default = config.sops.secrets.smtp-username.path;
+      description = "Path to the shared, SOPS-managed SMTP username.";
     };
 
     passwordFile = lib.mkOption {
@@ -48,6 +49,12 @@
     users.groups.${config.services.smtp.group} = {};
 
     sops.secrets.smtp-password = {
+      owner = "root";
+      group = config.services.smtp.group;
+      mode = "0440";
+    };
+
+    sops.secrets.smtp-username = {
       owner = "root";
       group = config.services.smtp.group;
       mode = "0440";
