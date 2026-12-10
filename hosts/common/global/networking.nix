@@ -11,6 +11,9 @@
   # This appears to break my network setup, so I'm leaving it off for now
   networking.useNetworkd = lib.mkDefault true;
 
+  # Mullvad's unfiltered public DNS resolver.
+  networking.nameservers = lib.mkDefault ["194.242.2.2"];
+
   # The notion of "online" is a broken concept
   # https://github.com/systemd/systemd/blob/e1b45a756f71deac8c1aa9a008bd0dab47f64777/NEWS#L13
   systemd.services.NetworkManager-wait-online.enable = false;
