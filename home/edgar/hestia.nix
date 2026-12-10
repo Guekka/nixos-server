@@ -7,6 +7,20 @@
     ./gui
   ];
 
+  programs.firefox.profiles = {
+    default = {
+      id = 0;
+      name = "default";
+      path = "default";
+      isDefault = true;
+    };
+    "rjtbv2ho.S" = {
+      id = 4;
+      name = "S";
+      path = "rjtbv2ho.S";
+    };
+  };
+
   myHome.impermanence.enable = true;
 
   wallpaper = ./gui/background21.png;
