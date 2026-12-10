@@ -2,17 +2,6 @@
   programs.firefox = {
     enable = true;
     configPath = lib.mkDefault ".mozilla/firefox"; # keep legacy default (stateVersion < 26.05)
-    profiles = {
-      default = {
-        id = 0;
-        name = "default";
-        isDefault = true;
-      };
-      "rjtbv2ho.S" = {
-        id = 4;
-        name = "S";
-      };
-    };
   };
 
   stylix.targets.firefox.profileNames = lib.mkDefault ["default"];
