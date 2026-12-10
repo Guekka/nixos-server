@@ -1,7 +1,7 @@
 {config, ...}: let
   dataDir = "/var/lib/actualbudget";
   port = 3750;
-  version = "26.8.1";
+  version = "26.10.0";
   clientId = "actualbudget";
   client = (import ../oidc-clients.nix config.site.domain).${clientId};
   inherit (client) registration;
