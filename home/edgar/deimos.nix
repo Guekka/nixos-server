@@ -10,6 +10,23 @@
 
   myHome.impermanence.enable = true;
 
+  programs.firefox.profiles = {
+    Google = {
+      id = 1;
+      path = "4qla32r6.Google";
+      isDefault = false;
+    };
+    default = {
+      id = 0;
+      path = "57i9z71y.default";
+      isDefault = true;
+    };
+  };
+  stylix.targets.firefox.profileNames = [
+    "Google"
+    "default"
+  ];
+
   monitors = [
     {
       name = "eDP-1";
