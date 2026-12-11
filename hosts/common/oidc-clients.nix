@@ -5,6 +5,8 @@ siteDomain: let
   secretSource = ./oidc-client-secrets.yaml;
   actualSubdomain = "actual";
   actualOrigin = "https://${actualSubdomain}.${siteDomain}";
+  calibreSubdomain = "calibre";
+  calibreOrigin = "https://${calibreSubdomain}.${siteDomain}";
   paperlessOrigin = "https://paperless.${siteDomain}";
   immichOrigin = "https://immich.${siteDomain}";
   trekOrigin = "https://trek.${siteDomain}";
@@ -27,6 +29,17 @@ in {
         actualbudget_users = groupScopes;
         web_app_users = groupScopes;
       };
+    };
+  };
+
+  calibre = {
+    subdomain = calibreSubdomain;
+    inherit secretSource;
+    registration = {
+      displayName = "Calibre-Web NextGen";
+      originLanding = calibreOrigin;
+      originUrl = ["${calibreOrigin}/login/generic/authorized"];
+      scopeMaps.web_app_users = groupScopes;
     };
   };
 

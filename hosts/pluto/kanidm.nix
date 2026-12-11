@@ -28,6 +28,8 @@ in {
     })
     oidcClients;
 
+  sops.secrets.${config.my.nginxProxy.oidcClients.calibre.secretName}.restartUnits = ["kanidm.service"];
+
   services.kanidm = {
     # kanidm-admin v1.0.1 supports Kanidm 1.11.x ±1 minor version.
     package = pkgs.kanidmWithSecretProvisioning_1_12;

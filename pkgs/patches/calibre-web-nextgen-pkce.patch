@@ -1,0 +1,7 @@
+diff --git a/cps/oauth_bb.py b/cps/oauth_bb.py
+--- a/cps/oauth_bb.py
++++ b/cps/oauth_bb.py
+@@ -962,1 +962,2 @@
+-                'session_class': GenericOIDCSession  # Use custom session for SSL and scope handling
++                'session_class': GenericOIDCSession,  # Use custom session for SSL and scope handling
++                'use_pkce': True,
