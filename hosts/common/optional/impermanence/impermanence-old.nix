@@ -49,6 +49,7 @@ in {
   boot.initrd = {
     enable = true;
     supportedFilesystems = ["btrfs"];
+    systemd.storePaths = [rollback-script];
 
     systemd.services.persisted-files = {
       description = "Rollback Btrfs root subvolume";
