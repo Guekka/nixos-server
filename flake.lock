@@ -68,6 +68,26 @@
         "type": "github"
       }
     },
+    "calibre-web-nextgen": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs-unstable"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796363909,
+        "narHash": "sha256-0e+PVyvmMpJsAJfbh9T/pa1CtouqfFm1m/lszzNkLno=",
+        "owner": "new-usemame",
+        "repo": "Calibre-Web-NextGen",
+        "rev": "3fc7cb8b09149610923f3c3d501237f0ad735710",
+        "type": "github"
+      },
+      "original": {
+        "owner": "new-usemame",
+        "repo": "Calibre-Web-NextGen",
+        "type": "github"
+      }
+    },
     "crate2nix": {
       "flake": false,
       "locked": {
@@ -740,6 +760,7 @@
     },
     "root": {
       "inputs": {
+        "calibre-web-nextgen": "calibre-web-nextgen",
         "devenv": "devenv",
         "disko": "disko",
         "hardware": "hardware",
