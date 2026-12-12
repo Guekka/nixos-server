@@ -20,6 +20,8 @@
           settings = {
             server_url = "https://${authDomain}/oauth2/openid/${clientId}/.well-known/openid-configuration";
             token_auth_method = "client_secret_basic";
+            # Django-allauth defaults PKCE off; Kanidm enforces it for this client.
+            oauth_pkce_enabled = true;
           };
         }
       ];
@@ -39,7 +41,7 @@ in {
     oidc = registration;
     oidcSecretSource = client.secretSource;
     access.ssoGate = {
-      allowWebAppUsers = false;
+      allowWebAppUsers = true;
       allowedGroups = ["paperless_admins"];
       excludedLocations = ["/api/"];
     };
@@ -95,7 +97,21 @@ in {
       owner = "paperless";
       group = "paperless";
       mode = "0400";
+      # All Paperless units consume this file; reload their process environments on change.
+      restartUnits = [
+        "paperless-web.service"
+        "paperless-task-queue.service"
+        "paperless-scheduler.service"
+        "paperless-consumer.service"
+      ];
     };
+  };
+
+  systemd.services = {
+    paperless-web.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
+    paperless-task-queue.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
+    paperless-scheduler.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
+    paperless-consumer.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
   };
 
   systemd.tmpfiles.rules = [
