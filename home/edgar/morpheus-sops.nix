@@ -87,6 +87,14 @@ in {
       lib.genAttrs passwordEnvironmentVariables (_: {})
       // {
         "pingid-unlock-code" = {};
+        atuin_key = {
+          sopsFile = ../../hosts/common/secrets.yaml;
+          path = "${config.home.homeDirectory}/secrets/atuin_key";
+        };
+        atuin_session = {
+          sopsFile = ../../hosts/common/secrets.yaml;
+          path = "${config.home.homeDirectory}/secrets/atuin_session";
+        };
       };
   };
 
