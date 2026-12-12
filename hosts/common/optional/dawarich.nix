@@ -1,7 +1,12 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   dataDir = "/var/lib/dawarich";
   port = 51763;
   domain = "location.${config.site.domain}";
+  smtp = config.services.smtp;
   ingestionLocations = [
     "/api/v1/overland/"
     "/api/v1/owntracks/"
@@ -14,12 +19,31 @@ in {
     webPort = port;
     unixSocket = null;
     localDomain = domain;
+    smtp = {
+      inherit (smtp) host port passwordFile;
+      fromAddress = null;
+      user = null;
+    };
+    extraEnvFiles = [config.sops.templates.dawarich-smtp-env.path];
     environment = {
       PHOTON_API_HOST = "photon.komoot.io";
       PHOTON_API_USE_HTTPS = "true";
       APPLICATION_PROTOCOL = "http";
+      SMTP_SSL = lib.boolToString smtp.secure;
+      SMTP_STARTTLS = lib.boolToString smtp.startTls;
     };
   };
+
+  sops.templates.dawarich-smtp-env = {
+    content = ''
+      SMTP_FROM=${config.sops.placeholder.smtp-from}
+      SMTP_USERNAME=${config.sops.placeholder.smtp-username}
+    '';
+    owner = config.services.dawarich.user;
+    group = config.services.dawarich.group;
+    mode = "0400";
+  };
+
   my.services.dawarich = {
     subdomain = "location";
     inherit port;

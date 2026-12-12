@@ -3,6 +3,8 @@
   services.smtp = {
     host = "smtp.purelymail.com";
     port = 587;
+    secure = false;
+    startTls = true;
   };
 
   sops.secrets.smtp-username = {
