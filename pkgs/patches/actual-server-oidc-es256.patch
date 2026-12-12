@@ -1,0 +1,19 @@
+--- a/packages/sync-server/src/accounts/openid.ts
++++ b/packages/sync-server/src/accounts/openid.ts
+@@ -93,1 +93,11 @@
++  // openid-client defaults to RS256 even when the provider only advertises ES256.
++  const supportedIdTokenSigningAlgorithms =
++    issuer.metadata.id_token_signing_alg_values_supported ?? [];
++  const idTokenSignedResponseAlg =
++    supportedIdTokenSigningAlgorithms.includes('RS256')
++      ? 'RS256'
++      : supportedIdTokenSigningAlgorithms.includes('ES256')
++        ? 'ES256'
++        : undefined;
++
+   const client = new issuer.Client({
+@@ -100,1 +110,4 @@
++    ...(idTokenSignedResponseAlg
++      ? { id_token_signed_response_alg: idTokenSignedResponseAlg }
++      : {}),
+     validate_id_token: true,
