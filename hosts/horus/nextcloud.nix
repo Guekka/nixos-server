@@ -71,6 +71,24 @@ in {
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;
     access.ssoGate.excludedLocations = webdavLocations;
+    # Keep the NixOS Nextcloud module's server-level security headers as the
+    # source of truth instead of emitting the wrapper's conflicting defaults.
+    headers = {
+      Referrer-Policy = null;
+      Strict-Transport-Security = null;
+      X-Content-Type-Options = null;
+    };
+    # The remote SSO gate adds location-level add_header directives, which
+    # stops Nginx inheriting the server-level headers. Repeat all Nextcloud
+    # headers here so the protected root location keeps the same policy.
+    nginx.locations."/".extraConfig = ''
+      add_header X-Content-Type-Options nosniff;
+      add_header X-Robots-Tag "noindex, nofollow";
+      add_header X-Permitted-Cross-Domain-Policies none;
+      add_header X-Frame-Options sameorigin;
+      add_header Referrer-Policy no-referrer;
+      add_header Strict-Transport-Security "max-age=${toString config.services.nextcloud.nginx.hstsMaxAge}; includeSubDomains" always;
+    '';
     persistence."/persist/backup".directories = [
       {
         directory = appDir;

@@ -155,7 +155,7 @@
       lib.mapAttrsToList (
         name: value: ''add_header ${name} "${lib.escape ["\"" "\\"] value}" always;''
       )
-      (defaultHeaders // service.headers)
+      (lib.filterAttrs (_: value: value != null) (defaultHeaders // service.headers))
     );
 
   # Keep these as Nix module definitions so snippets and locations compose with
@@ -366,9 +366,9 @@ in {
         };
 
         headers = lib.mkOption {
-          type = lib.types.attrsOf lib.types.str;
+          type = lib.types.attrsOf (lib.types.nullOr lib.types.str);
           default = {};
-          description = "Response headers to add or override by name.";
+          description = "Response headers to add or override by name; null suppresses a default header.";
         };
 
         cloudflare = lib.mkOption {
