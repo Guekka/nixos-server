@@ -25,6 +25,7 @@
     ./rss.nix
     ./tandoor.nix
     #./wallabag.nix
+    ./gatus.nix
     ./web-server.nix
     ./wiki-js.nix
   ];
