@@ -80,6 +80,7 @@
       locations = {
         "= /oauth2/auth" = {
           proxyPass = "${config.my.nginxProxy.ssoGate.authUrl}${serviceSsoGateGroupQuery service}";
+          recommendedProxySettings = lib.mkForce false;
           extraConfig = ''
             internal;
             auth_request off;
