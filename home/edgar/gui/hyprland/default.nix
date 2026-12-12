@@ -110,7 +110,7 @@ in {
       };
 
       exec-once = [
-        (lib.getExe pkgs.albert)
+        (lib.getExe config.services.albert.package)
         (lib.getExe pkgs.keepassxc)
         (lib.getExe pkgs.beepertexts)
         (lib.getExe pkgs.waybar)

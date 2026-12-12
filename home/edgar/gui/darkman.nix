@@ -26,7 +26,7 @@
     switch-theme-script = let
       cat = lib.getExe' pkgs.coreutils "cat";
       killall = lib.getExe pkgs.killall;
-      albert = lib.getExe pkgs.albert;
+      albert = lib.getExe config.services.albert.package;
       specialisation-marker = "${config.xdg.dataHome}/home-manager/specialisation";
     in
       theme: ''

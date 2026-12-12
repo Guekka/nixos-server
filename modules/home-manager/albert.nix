@@ -10,9 +10,11 @@ in {
     enable = lib.mkEnableOption "albert";
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.albert;
+      # Albert 35.2.0 uses QFileInfo without including it directly. It currently
+      # builds against unstable's Qt 6.12.0, while stable Qt 6.12.1 rejects it.
+      default = pkgs.unstable.albert;
       description = "Albert package to use.";
-      defaultText = lib.literalExpression "pkgs.albert";
+      defaultText = lib.literalExpression "pkgs.unstable.albert";
     };
   };
 

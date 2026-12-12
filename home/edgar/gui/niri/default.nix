@@ -394,7 +394,7 @@ in {
       };
     in [
       (withCommand (lib.getExe keepassxcWorkspaceWatcher))
-      (withCommand (lib.getExe pkgs.albert))
+      (withCommand (lib.getExe config.services.albert.package))
       (withCommand (lib.getExe pkgs.keepassxc))
       (withCommand config.home.sessionVariables.BEEPER_LINKS_LAUNCHER)
       (withCommand (lib.getExe pkgs.xwayland-satellite))
