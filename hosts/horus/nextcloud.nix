@@ -1,9 +1,12 @@
 {
   pkgs,
   config,
+  lib,
   ...
 }: let
   appDir = "/var/lib/nextcloud";
+  smtp = config.services.smtp;
+  smtpFromConfigFile = "/run/nextcloud-smtp/from-config.json";
   webdavLocations = [
     "/remote.php/dav"
     "/remote.php/webdav"
@@ -34,11 +37,71 @@ in {
       dbname = "nextcloud";
     };
 
+    secrets = {
+      mail_smtpname = smtp.usernameFile;
+      mail_smtppassword = smtp.passwordFile;
+    };
+    secretFile = smtpFromConfigFile;
+
     settings = {
       # Further forces Nextcloud to use HTTPS
       overwriteProtocol = "https";
+
+      mail_smtpmode = "smtp";
+      mail_smtphost = smtp.host;
+      mail_smtpport = smtp.port;
+      mail_smtpsecure =
+        if smtp.secure
+        then "ssl"
+        else "";
+      mail_smtpauth = true;
     };
   };
+
+  # Nextcloud splits its From address into a local part and a domain. Keep the
+  # shared full address in SOPS, then split it at runtime rather than putting
+  # either part in the Nix store.
+  systemd.services = {
+    nextcloud-smtp = {
+      description = "Prepare Nextcloud SMTP sender settings";
+      requires = ["sops-install-secrets.service"];
+      after = ["sops-install-secrets.service"];
+      before = ["nextcloud-setup.service" "phpfpm-nextcloud.service"];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        RuntimeDirectory = "nextcloud-smtp";
+        RuntimeDirectoryMode = "0700";
+        UMask = "0077";
+      };
+      script = ''
+        ${pkgs.python3}/bin/python3 - ${lib.escapeShellArg smtp.fromAddressFile} "$RUNTIME_DIRECTORY/from-config.json" <<'PY'
+        import json
+        import pathlib
+        import sys
+
+        address = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8").strip()
+        local_part, separator, domain = address.rpartition("@")
+        if not separator or not local_part or not domain:
+            raise SystemExit("The shared SMTP From secret must be a complete email address")
+
+        output = pathlib.Path(sys.argv[2])
+        output.write_text(
+            json.dumps({"mail_from_address": local_part, "mail_domain": domain}) + "\n",
+            encoding="utf-8",
+        )
+        output.chmod(0o600)
+        PY
+      '';
+    };
+
+    phpfpm-nextcloud = {
+      requires = ["nextcloud-smtp.service"];
+      after = ["nextcloud-smtp.service"];
+    };
+  };
+
+  sops.secrets.smtp-from.restartUnits = ["nextcloud-smtp.service" "phpfpm-nextcloud.service"];
 
   # Kept available for manual `nextcloud-occ` admin setup; the NixOS module no
   # longer bootstraps this account during installation.
@@ -64,8 +127,8 @@ in {
 
   # Ensure that postgres is running before running the setup
   systemd.services."nextcloud-setup" = {
-    requires = ["postgresql.service"];
-    after = ["postgresql.service"];
+    requires = ["nextcloud-smtp.service" "postgresql.service"];
+    after = ["nextcloud-smtp.service" "postgresql.service"];
   };
 
   my.services.nextcloud = {

@@ -36,6 +36,11 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    calibre-web-nextgen = {
+      url = "github:new-usemame/Calibre-Web-NextGen";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
     stylix = {
       url = "github:nix-community/stylix/master";
       inputs.nixpkgs.follows = "nixpkgs";

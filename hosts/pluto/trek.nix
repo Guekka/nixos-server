@@ -1,10 +1,15 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   dataDir = "/var/lib/trek";
   port = 40173;
   clientId = "trek";
   clientSecret = config.my.nginxProxy.oidcClients.${clientId}.secretName;
   inherit ((import ../common/oidc-clients.nix config.site.domain).${clientId}) registration;
   authDomain = "auth.${config.site.domain}";
+  smtp = config.services.smtp;
 in {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root - -"
@@ -24,13 +29,19 @@ in {
       "${dataDir}/data:/app/data"
       "${dataDir}/uploads:/app/uploads"
     ];
-    environmentFiles = [config.sops.templates.trek-oauth-env.path];
+    environmentFiles = [
+      config.sops.templates.trek-oauth-env.path
+      config.sops.templates.trek-smtp-env.path
+    ];
     environment = {
       APP_URL = registration.originLanding;
       NODE_ENV = "production";
       OIDC_CLIENT_ID = clientId;
       OIDC_DISPLAY_NAME = "Kanidm";
       OIDC_ISSUER = "https://${authDomain}/oauth2/openid/${clientId}";
+      SMTP_HOST = smtp.host;
+      SMTP_PORT = toString smtp.port;
+      SMTP_SKIP_TLS_VERIFY = lib.boolToString smtp.ignoreCert;
       TZ = "UTC";
     };
   };
@@ -52,6 +63,17 @@ in {
   sops.templates.trek-oauth-env = {
     content = ''
       OIDC_CLIENT_SECRET=${config.sops.placeholder.${clientSecret}}
+    '';
+    owner = "root";
+    group = "root";
+    mode = "0400";
+  };
+
+  sops.templates.trek-smtp-env = {
+    content = ''
+      SMTP_USER=${config.sops.placeholder.smtp-username}
+      SMTP_PASS=${config.sops.placeholder.smtp-password}
+      SMTP_FROM=${config.sops.placeholder.smtp-from}
     '';
     owner = "root";
     group = "root";

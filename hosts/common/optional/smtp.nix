@@ -20,21 +20,40 @@
       description = "Use implicit TLS, typically on port 465; false uses STARTTLS when available, typically on port 587.";
     };
 
+    startTls = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Use STARTTLS on SMTP connections that begin unencrypted.";
+    };
+
     ignoreCert = lib.mkOption {
       type = lib.types.bool;
       default = false;
       description = "Whether SMTP clients skip TLS certificate validation.";
     };
 
-    username = lib.mkOption {
+    usernameFile = lib.mkOption {
       type = lib.types.str;
-      description = "SMTP username or account identifier.";
+      default = config.sops.secrets.smtp-username.path;
+      description = "Path to the shared, SOPS-managed SMTP username.";
     };
 
     passwordFile = lib.mkOption {
       type = lib.types.str;
       default = config.sops.secrets.smtp-password.path;
       description = "Path to the shared, SOPS-managed SMTP password.";
+    };
+
+    fromAddressFile = lib.mkOption {
+      type = lib.types.str;
+      default = config.sops.secrets.smtp-from.path;
+      description = "Path to the shared, SOPS-managed SMTP From address.";
+    };
+
+    replyToAddressFile = lib.mkOption {
+      type = lib.types.str;
+      default = config.sops.secrets.smtp-reply-to.path;
+      description = "Path to the shared, SOPS-managed SMTP Reply-To address.";
     };
 
     group = lib.mkOption {
@@ -48,6 +67,12 @@
     users.groups.${config.services.smtp.group} = {};
 
     sops.secrets.smtp-password = {
+      owner = "root";
+      group = config.services.smtp.group;
+      mode = "0440";
+    };
+
+    sops.secrets.smtp-username = {
       owner = "root";
       group = config.services.smtp.group;
       mode = "0440";
