@@ -231,7 +231,7 @@ in {
       library = {
         scan = {
           enabled = true;
-          cronExpression = "0 1 * * *";
+          cronExpression = "0 4 * * *";
         };
         watch.enabled = false;
       };
@@ -252,10 +252,11 @@ in {
     };
     settings.notifications.smtp = {
       enabled = true;
-      from = "Immich <immich@${config.site.domain}>";
-      replyTo = "immich@${config.site.domain}";
+      from._secret = config.services.smtp.fromAddressFile;
+      replyTo._secret = config.services.smtp.replyToAddressFile;
       transport = {
-        inherit (config.services.smtp) host port secure ignoreCert username;
+        inherit (config.services.smtp) host port secure ignoreCert;
+        username._secret = config.services.smtp.usernameFile;
         password._secret = config.services.smtp.passwordFile;
       };
     };

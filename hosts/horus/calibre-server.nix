@@ -16,6 +16,106 @@
   ingestDir = "/var/lib/calibre-web-ingest";
   appDb = "${appConfigDir}/app.db";
   rollbackDb = "${appDb}.pre-nextgen";
+  smtp = config.services.smtp;
+  smtpPython = pkgs.python3.withPackages (ps: [ps.cryptography]);
+  smtpUseSsl =
+    if smtp.secure
+    then 2
+    else if smtp.startTls
+    then 1
+    else 0;
+  smtpConfigUpdate = pkgs.writeText "calibre-smtp-config.py" ''
+    import os
+    import sqlite3
+    import sys
+
+    from cryptography.fernet import Fernet
+
+    config_dir, db_path, username_path, password_path, from_path, host, port, mail_use_ssl = sys.argv[1:]
+
+    def read_secret(path):
+        with open(path, encoding="utf-8") as secret_file:
+            return secret_file.read().rstrip("\r\n")
+
+    username = read_secret(username_path)
+    password = read_secret(password_path)
+    sender = read_secret(from_path)
+    if not username or not password or not sender:
+        raise SystemExit("Calibre SMTP requires non-empty shared SMTP secrets")
+
+    os.makedirs(config_dir, mode=0o700, exist_ok=True)
+    key_path = os.path.join(config_dir, ".key")
+    try:
+        key_fd = os.open(key_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        pass
+    else:
+        with os.fdopen(key_fd, "wb") as key_file:
+            key_file.write(Fernet.generate_key())
+    os.chmod(key_path, 0o600)
+    with open(key_path, "rb") as key_file:
+        fernet = Fernet(key_file.read())
+
+    connection = sqlite3.connect(db_path)
+    connection.row_factory = sqlite3.Row
+    try:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(settings)")}
+        if not columns:
+            raise SystemExit("Calibre settings table is missing; refusing SMTP setup")
+        setting = connection.execute("SELECT id FROM settings ORDER BY id LIMIT 1").fetchone()
+        if setting is None:
+            raise SystemExit("Calibre settings row is missing; refusing SMTP setup")
+        setting_id = setting["id"]
+
+        if "mail_password_e" not in columns:
+            connection.execute("ALTER TABLE settings ADD COLUMN mail_password_e TEXT")
+            columns.add("mail_password_e")
+        if "config_ldap_serv_password_e" not in columns:
+            connection.execute("ALTER TABLE settings ADD COLUMN config_ldap_serv_password_e TEXT")
+            columns.add("config_ldap_serv_password_e")
+            if "config_ldap_serv_password" in columns:
+                ldap_row = connection.execute(
+                    "SELECT config_ldap_serv_password FROM settings WHERE id = ?", (setting_id,)
+                ).fetchone()
+                if ldap_row and ldap_row[0]:
+                    encrypted_ldap_password = fernet.encrypt(ldap_row[0].encode("utf-8")).decode("ascii")
+                    connection.execute(
+                        "UPDATE settings SET config_ldap_serv_password_e = ? WHERE id = ?",
+                        (encrypted_ldap_password, setting_id),
+                    )
+
+        required_columns = {
+            "mail_server",
+            "mail_port",
+            "mail_use_ssl",
+            "mail_login",
+            "mail_from",
+            "mail_server_type",
+        }
+        missing_columns = required_columns - columns
+        if missing_columns:
+            raise SystemExit("Calibre mail settings schema is incomplete; refusing SMTP setup")
+
+        values = {
+            "mail_server": host,
+            "mail_port": int(port),
+            "mail_use_ssl": int(mail_use_ssl),
+            "mail_login": username,
+            "mail_from": sender,
+            "mail_server_type": 0,
+            "mail_password_e": fernet.encrypt(password.encode("utf-8")).decode("ascii"),
+        }
+        if "mail_password" in columns:
+            values["mail_password"] = ""
+        assignments = ", ".join('"' + name + '" = ?' for name in values)
+        connection.execute(
+            "UPDATE settings SET " + assignments + " WHERE id = ?",
+            tuple(values.values()) + (setting_id,),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+  '';
   securitySql = ''
     UPDATE settings
     SET config_allow_reverse_proxy_header_login = 0,
@@ -66,11 +166,13 @@ in {
     ];
     services.calibre-web-nextgen = lib.mkMerge [
       {
-        after = ["calibre-web.service"];
+        after = ["calibre-web.service" "sops-install-secrets.service"];
+        requires = ["sops-install-secrets.service"];
         unitConfig = {
           Conflicts = "calibre-web.service";
           RequiresMountsFor = [libraryDir];
         };
+        serviceConfig.SupplementaryGroups = [smtp.group];
         # Preserve the old app database before NextGen's first-start setup can
         # add or migrate schema. Restore this file after stopping NextGen to roll back.
         preStart = lib.mkBefore ''
@@ -85,6 +187,15 @@ in {
       {
         preStart = lib.mkAfter ''
           ${pkgs.sqlite}/bin/sqlite3 -bail ${lib.escapeShellArg appDb} ${lib.escapeShellArg securitySql}
+          ${smtpPython}/bin/python3 ${smtpConfigUpdate} \
+            ${lib.escapeShellArg appConfigDir} \
+            ${lib.escapeShellArg appDb} \
+            ${lib.escapeShellArg smtp.usernameFile} \
+            ${lib.escapeShellArg smtp.passwordFile} \
+            ${lib.escapeShellArg smtp.fromAddressFile} \
+            ${lib.escapeShellArg smtp.host} \
+            ${toString smtp.port} \
+            ${toString smtpUseSsl}
         '';
       }
     ];
@@ -138,5 +249,8 @@ in {
     ];
   };
 
+  sops.secrets.smtp-username.restartUnits = ["calibre-web-nextgen.service"];
+  sops.secrets.smtp-password.restartUnits = ["calibre-web-nextgen.service"];
+  sops.secrets.smtp-from.restartUnits = ["calibre-web-nextgen.service"];
   sops.secrets.${oidcSecretName}.restartUnits = ["calibre-web-nextgen.service"];
 }
