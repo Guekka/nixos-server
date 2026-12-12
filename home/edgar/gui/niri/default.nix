@@ -118,7 +118,24 @@ in {
 
   home.packages = [nirimon];
   programs.niri.package = pkgs.unstable.niri;
-  systemd.user.services.niri.Service.ExecStart = lib.mkForce "${lib.getExe config.programs.niri.package} --session";
+  # Home Manager writes a local niri.service for these overrides, shadowing the
+  # unit shipped by the Niri package. Keep its session ordering and readiness.
+  systemd.user.services.niri = {
+    Unit = {
+      Description = "A scrollable-tiling Wayland compositor";
+      # Keep the active compositor running through Home Manager switches.
+      X-SwitchMethod = "keep-old";
+      BindsTo = ["graphical-session.target"];
+      Before = ["graphical-session.target" "xdg-desktop-autostart.target"];
+      Wants = ["graphical-session-pre.target" "xdg-desktop-autostart.target"];
+      After = ["graphical-session-pre.target"];
+    };
+    Service = {
+      Slice = "session.slice";
+      Type = "notify";
+      ExecStart = lib.mkForce "${lib.getExe config.programs.niri.package} --session";
+    };
+  };
   programs.niri.settings = {
     input = {
       keyboard = {
