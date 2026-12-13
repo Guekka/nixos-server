@@ -135,6 +135,68 @@
             {programs.niri.enable = true;}
           ];
       };
+
+    nixosConfigurations = {
+      horus = mkNixos "horus" "aarch64-linux";
+      hestia = mkNixos "hestia" "x86_64-linux";
+      deimos = mkNixos "deimos" "x86_64-linux";
+      pluto = mkNixos "pluto" "x86_64-linux";
+    };
+
+    dnsSyncApp = system: let
+      pkgs = nixpkgs.legacyPackages.${system};
+      dnsConfig = pkgs.writeText "dnsconfig.js" (import ./dns/dnsconfig.nix {
+        inherit (nixpkgs) lib;
+        hostConfig = nixosConfigurations.horus.config;
+      });
+    in
+      pkgs.writeShellApplication {
+        name = "dns-sync";
+        runtimeInputs = with pkgs; [coreutils dnscontrol sops];
+        text = ''
+          if [[ $# -ne 1 ]]; then
+            printf 'Usage: dns-sync {preview|push}\n' >&2
+            exit 2
+          fi
+
+          dnsAction="$1"
+          case "$dnsAction" in
+            preview | push) ;;
+            *)
+              printf 'Unsupported DNSControl action: %s\n' "$dnsAction" >&2
+              printf 'Usage: dns-sync {preview|push}\n' >&2
+              exit 2
+              ;;
+          esac
+
+          umask 077
+          dnsTempDir="$(mktemp -d)"
+          trap 'rm -rf "$dnsTempDir"' EXIT
+          cp ${dnsConfig} "$dnsTempDir/dnsconfig.js"
+          cat > "$dnsTempDir/creds.json" <<'JSON'
+          {
+            "cloudflare": {
+              "TYPE": "CLOUDFLAREAPI",
+              "apitoken": "$CLOUDFLARE_DNS_API_TOKEN"
+            }
+          }
+          JSON
+
+          cloudflareToken="$(sops --config "${./.}/.sops.yaml" --decrypt --extract '["cloudflare-lego-token"]' "${./.}/hosts/common/secrets.yaml" 2>/dev/null)" || {
+            printf 'Could not decrypt the Cloudflare DNS token from SOPS.\n' >&2
+            exit 1
+          }
+          if [[ -z "$cloudflareToken" ]]; then
+            printf 'The Cloudflare DNS token in SOPS is empty.\n' >&2
+            exit 1
+          fi
+          export CLOUDFLARE_DNS_API_TOKEN="$cloudflareToken"
+          unset cloudflareToken
+
+          cd "$dnsTempDir"
+          dnscontrol "$dnsAction"
+        '';
+      };
   in {
     formatter = forEachPkgs (pkgs: pkgs.alejandra);
 
@@ -143,6 +205,13 @@
         pkgs = nixpkgs.legacyPackages.${system};
         inherit system;
       });
+
+    apps = forEachSystem (system: {
+      dns-sync = {
+        type = "app";
+        program = "${dnsSyncApp system}/bin/dns-sync";
+      };
+    });
 
     nixosModules = import ./modules/nixos;
     homeManagerModules = import ./modules/home-manager;
@@ -154,12 +223,7 @@
         inherit pkgs devenv inputs;
       });
 
-    nixosConfigurations = {
-      horus = mkNixos "horus" "aarch64-linux";
-      hestia = mkNixos "hestia" "x86_64-linux";
-      deimos = mkNixos "deimos" "x86_64-linux";
-      pluto = mkNixos "pluto" "x86_64-linux";
-    };
+    inherit nixosConfigurations;
 
     homeConfigurations = {
       "edgar@horus" = mkHome "horus" "aarch64-linux";
