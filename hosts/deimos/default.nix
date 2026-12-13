@@ -2,6 +2,7 @@
   imports = [
     ../common/global
     ../common/optional/impermanence/impermanence-old.nix
+    ../common/optional/beszel-agent.nix
     ./desktop.nix
     ./gaming.nix
     ./hardware-configuration.nix

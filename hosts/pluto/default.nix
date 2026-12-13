@@ -7,6 +7,7 @@
     ../common/global
     ../common/optional/acme.nix
     ../common/optional/cloudflared.nix
+    ../common/optional/beszel-agent.nix
     ../common/optional/dawarich.nix
     ../common/optional/dyndns.nix
     ../common/optional/fail2ban.nix

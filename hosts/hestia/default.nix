@@ -5,6 +5,7 @@
 }: {
   imports = [
     ../common/global
+    ../common/optional/beszel-agent.nix
     ../common/optional/bluetooth.nix
     ../common/optional/brightness.nix
     ../common/optional/docker.nix

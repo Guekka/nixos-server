@@ -22,15 +22,38 @@ creation_rules:
     - age:
       - *horus
       - *admin
+  - path_regex: hosts/horus/beszel-secrets.yaml$
+    key_groups:
+    - age:
+      - *horus
+      - *admin
   - path_regex: hosts/hestia/secrets.yaml$
     key_groups:
     - age:
       - *hestia
       - *admin
+  - path_regex: hosts/hestia/beszel-secrets.yaml$
+    key_groups:
+    - age:
+      - *hestia
+      - *horus
+      - *admin
   - path_regex: hosts/pluto/secrets.yaml$
     key_groups:
     - age:
       - *pluto
+      - *admin
+  - path_regex: hosts/pluto/beszel-secrets.yaml$
+    key_groups:
+    - age:
+      - *pluto
+      - *horus
+      - *admin
+  - path_regex: hosts/deimos/beszel-secrets.yaml$
+    key_groups:
+    - age:
+      - *deimos
+      - *horus
       - *admin
   - path_regex: hosts/common/secrets.yaml$
     key_groups:
