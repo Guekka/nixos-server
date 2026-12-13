@@ -3,7 +3,18 @@
   pkgs,
   ...
 }: {
-  home.packages = with pkgs; [exiftool mediainfo mpv ripdrag]; # yazi uses these
+  home.packages = with pkgs; [
+    exiftool
+    glow
+    mediainfo
+    miller
+    mpv
+    pandoc
+    poppler-utils
+    ripdrag
+    sqlite
+    xlsx2csv
+  ]; # Yazi previewers and file actions
 
   stylix.targets.yazi.enable = false; # status bar unreadable
 
@@ -32,8 +43,11 @@
       hexyl = "${inputs.yazi-hexyl}";
       toggle-pane = "${inputs.yazi-plugins}/toggle-pane.yazi";
       mount = "${inputs.yazi-plugins}/mount.yazi";
+      piper = "${inputs.yazi-plugins}/piper.yazi";
       smart-paste = "${inputs.yazi-plugins}/smart-paste.yazi";
+      smart-filter = "${inputs.yazi-plugins}/smart-filter.yazi";
       what-size = "${inputs.yazi-what-size}";
+      zoom = "${inputs.yazi-plugins}/zoom.yazi";
     };
 
     initLua = ''
@@ -46,6 +60,11 @@
 
     keymap = {
       mgr.prepend_keymap = [
+        {
+          on = "F";
+          run = "plugin smart-filter";
+          desc = "Smart filter files";
+        }
         {
           on = "p";
           run = "plugin smart-paste";
@@ -70,6 +89,16 @@
           on = ["T"];
           run = "plugin toggle-pane max-preview";
           desc = "Maximize or restore preview";
+        }
+        {
+          on = "+";
+          run = "plugin zoom 1";
+          desc = "Zoom in image preview";
+        }
+        {
+          on = "=";
+          run = "plugin zoom -1";
+          desc = "Zoom out image preview";
         }
         {
           on = ["." "s"];
@@ -97,6 +126,36 @@
         max_height = 1440;
       };
       plugin = {
+        prepend_previewers = [
+          {
+            url = "*.{md,markdown,mdown}";
+            run = ''piper -- CLICOLOR_FORCE=1 glow --style=auto --width="$w" "$1"'';
+          }
+          {
+            url = "*.csv";
+            run = ''piper -- mlr --icsv --opprint cat "$1"'';
+          }
+          {
+            url = "*.tsv";
+            run = ''piper -- mlr --itsv --opprint cat "$1"'';
+          }
+          {
+            url = "*.{docx,odt,epub,rtf}";
+            run = ''piper -- pandoc --to=plain --wrap=none "$1"'';
+          }
+          {
+            url = "*.{xlsx,xlsm,xltx}";
+            run = ''piper -- xlsx2csv "$1"'';
+          }
+          {
+            url = "*.{sqlite,sqlite3}";
+            run = ''piper -- sqlite3 "$1" ".schema --indent"'';
+          }
+          {
+            mime = "audio/*";
+            run = ''piper -- mediainfo "$1"'';
+          }
+        ];
         append_previewers = [
           {
             url = "*";
