@@ -6,7 +6,7 @@
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
-  smtp = config.services.smtp;
+  smtpEnv = import ./smtp-env-template.nix {inherit config lib;};
   client = (import ../oidc-clients.nix config.site.domain).karakeep;
 in {
   services.karakeep = {
@@ -35,12 +35,14 @@ in {
   sops.templates.karakeep-runtime-env = {
     content = ''
       ${config.sops.placeholder.karakeep-env}
-      SMTP_HOST=${smtp.host}
-      SMTP_PORT=${toString smtp.port}
-      SMTP_SECURE=${lib.boolToString smtp.secure}
-      SMTP_USER=${config.sops.placeholder.smtp-username}
-      SMTP_PASSWORD=${config.sops.placeholder.smtp-password}
-      SMTP_FROM=${config.sops.placeholder.smtp-from}
+      ${smtpEnv {
+        host = "SMTP_HOST";
+        port = "SMTP_PORT";
+        secure = "SMTP_SECURE";
+        username = "SMTP_USER";
+        password = "SMTP_PASSWORD";
+        from = "SMTP_FROM";
+      }}
     '';
     owner = "root";
     group = "root";

@@ -9,7 +9,7 @@
   client = (import ../common/oidc-clients.nix config.site.domain).${clientId};
   inherit (client) providerId registration;
   authDomain = "auth.${config.site.domain}";
-  smtp = config.services.smtp;
+  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 
   oidcProviderConfig = {
     openid_connect = {
@@ -95,13 +95,15 @@ in {
     paperless-env = {
       content = ''
         PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
-        PAPERLESS_EMAIL_HOST=${smtp.host}
-        PAPERLESS_EMAIL_PORT=${toString smtp.port}
-        PAPERLESS_EMAIL_HOST_USER=${config.sops.placeholder.smtp-username}
-        PAPERLESS_EMAIL_HOST_PASSWORD=${config.sops.placeholder.smtp-password}
-        PAPERLESS_EMAIL_FROM=${config.sops.placeholder.smtp-from}
-        PAPERLESS_EMAIL_USE_TLS=${lib.boolToString smtp.startTls}
-        PAPERLESS_EMAIL_USE_SSL=${lib.boolToString smtp.secure}
+        ${smtpEnv {
+          host = "PAPERLESS_EMAIL_HOST";
+          port = "PAPERLESS_EMAIL_PORT";
+          username = "PAPERLESS_EMAIL_HOST_USER";
+          password = "PAPERLESS_EMAIL_HOST_PASSWORD";
+          from = "PAPERLESS_EMAIL_FROM";
+          startTls = "PAPERLESS_EMAIL_USE_TLS";
+          secure = "PAPERLESS_EMAIL_USE_SSL";
+        }}
       '';
       owner = "paperless";
       group = "paperless";

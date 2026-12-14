@@ -95,6 +95,11 @@ in {
       '';
     };
 
+    nextcloud-setup = {
+      requires = ["nextcloud-smtp.service" "postgresql.service"];
+      after = ["nextcloud-smtp.service" "postgresql.service"];
+    };
+
     phpfpm-nextcloud = {
       requires = ["nextcloud-smtp.service"];
       after = ["nextcloud-smtp.service"];
@@ -124,12 +129,6 @@ in {
 
   # Give access to paperless files for external storage
   users.users.nextcloud.extraGroups = ["paperless"];
-
-  # Ensure that postgres is running before running the setup
-  systemd.services."nextcloud-setup" = {
-    requires = ["nextcloud-smtp.service" "postgresql.service"];
-    after = ["nextcloud-smtp.service" "postgresql.service"];
-  };
 
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;

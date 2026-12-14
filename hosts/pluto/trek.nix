@@ -10,6 +10,7 @@
   inherit ((import ../common/oidc-clients.nix config.site.domain).${clientId}) registration;
   authDomain = "auth.${config.site.domain}";
   smtp = config.services.smtp;
+  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 in {
   systemd.tmpfiles.rules = [
     "d ${dataDir} 0755 root root - -"
@@ -70,11 +71,11 @@ in {
   };
 
   sops.templates.trek-smtp-env = {
-    content = ''
-      SMTP_USER=${config.sops.placeholder.smtp-username}
-      SMTP_PASS=${config.sops.placeholder.smtp-password}
-      SMTP_FROM=${config.sops.placeholder.smtp-from}
-    '';
+    content = smtpEnv {
+      username = "SMTP_USER";
+      password = "SMTP_PASS";
+      from = "SMTP_FROM";
+    };
     owner = "root";
     group = "root";
     mode = "0400";

@@ -7,6 +7,7 @@
   port = 51763;
   domain = "location.${config.site.domain}";
   smtp = config.services.smtp;
+  smtpEnv = import ./smtp-env-template.nix {inherit config lib;};
   ingestionLocations = [
     "/api/v1/overland/"
     "/api/v1/owntracks/"
@@ -35,10 +36,10 @@ in {
   };
 
   sops.templates.dawarich-smtp-env = {
-    content = ''
-      SMTP_FROM=${config.sops.placeholder.smtp-from}
-      SMTP_USERNAME=${config.sops.placeholder.smtp-username}
-    '';
+    content = smtpEnv {
+      from = "SMTP_FROM";
+      username = "SMTP_USERNAME";
+    };
     owner = config.services.dawarich.user;
     group = config.services.dawarich.group;
     mode = "0400";

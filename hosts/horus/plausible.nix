@@ -1,5 +1,10 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   smtp = config.services.smtp;
+  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 in {
   services.plausible = {
     enable = true;
@@ -23,10 +28,10 @@ in {
   ];
 
   sops.templates.plausible-smtp-env = {
-    content = ''
-      MAILER_EMAIL=${config.sops.placeholder.smtp-from}
-      SMTP_USER_NAME=${config.sops.placeholder.smtp-username}
-    '';
+    content = smtpEnv {
+      from = "MAILER_EMAIL";
+      username = "SMTP_USER_NAME";
+    };
     owner = "root";
     group = "root";
     mode = "0400";
