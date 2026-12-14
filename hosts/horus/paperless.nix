@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  lib,
   ...
 }: let
   port = 53214;
@@ -9,7 +8,6 @@
   client = (import ../common/oidc-clients.nix config.site.domain).${clientId};
   inherit (client) providerId registration;
   authDomain = "auth.${config.site.domain}";
-  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 
   oidcProviderConfig = {
     openid_connect = {
@@ -95,7 +93,7 @@ in {
     paperless-env = {
       content = ''
         PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
-        ${smtpEnv {
+        ${config.services.smtp.envTemplate {
           host = "PAPERLESS_EMAIL_HOST";
           port = "PAPERLESS_EMAIL_PORT";
           username = "PAPERLESS_EMAIL_HOST_USER";

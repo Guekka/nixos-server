@@ -1,10 +1,5 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   smtp = config.services.smtp;
-  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 in {
   services.plausible = {
     enable = true;
@@ -28,7 +23,7 @@ in {
   ];
 
   sops.templates.plausible-smtp-env = {
-    content = smtpEnv {
+    content = smtp.envTemplate {
       from = "MAILER_EMAIL";
       username = "SMTP_USER_NAME";
     };

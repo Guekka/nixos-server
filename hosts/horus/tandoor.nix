@@ -5,7 +5,6 @@
 }: let
   dataDir = "/var/lib/tandoor-recipes";
   smtp = config.services.smtp;
-  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 in {
   services.tandoor-recipes = {
     enable = true;
@@ -38,7 +37,7 @@ in {
   ];
 
   sops.templates.tandoor-smtp-env = {
-    content = smtpEnv {
+    content = smtp.envTemplate {
       username = "EMAIL_HOST_USER";
       password = "EMAIL_HOST_PASSWORD";
       from = "DEFAULT_FROM_EMAIL";

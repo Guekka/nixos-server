@@ -1,12 +1,11 @@
 {
   pkgs,
   config,
-  lib,
   ...
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
-  smtpEnv = import ./smtp-env-template.nix {inherit config lib;};
+  smtp = config.services.smtp;
   client = (import ../oidc-clients.nix config.site.domain).karakeep;
 in {
   services.karakeep = {
@@ -35,7 +34,7 @@ in {
   sops.templates.karakeep-runtime-env = {
     content = ''
       ${config.sops.placeholder.karakeep-env}
-      ${smtpEnv {
+      ${smtp.envTemplate {
         host = "SMTP_HOST";
         port = "SMTP_PORT";
         secure = "SMTP_SECURE";

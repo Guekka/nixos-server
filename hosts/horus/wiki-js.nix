@@ -1,10 +1,5 @@
-{
-  config,
-  lib,
-  ...
-}: let
+{config, ...}: let
   smtp = config.services.smtp;
-  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
 in {
   services.wiki-js = {
     enable = true;
@@ -31,7 +26,7 @@ in {
   };
 
   sops.templates.wiki-js-smtp-env = {
-    content = smtpEnv {
+    content = smtp.envTemplate {
       host = "SMTP_HOST";
       username = "SMTP_USERNAME";
       password = "SMTP_PASSWORD";

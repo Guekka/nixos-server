@@ -3,7 +3,6 @@
   lib,
   ...
 }: let
-  smtpEnv = import ../common/optional/smtp-env-template.nix {inherit config lib;};
   serviceHostname = service:
     if service.hostname != null
     then service.hostname
@@ -50,7 +49,7 @@ in {
   };
 
   sops.templates.gatus-alerts = {
-    content = smtpEnv {
+    content = config.services.smtp.envTemplate {
       from = "GATUS_SMTP_FROM";
       username = "GATUS_SMTP_USERNAME";
       password = "GATUS_SMTP_PASSWORD";

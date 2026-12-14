@@ -7,7 +7,6 @@
   port = 51763;
   domain = "location.${config.site.domain}";
   smtp = config.services.smtp;
-  smtpEnv = import ./smtp-env-template.nix {inherit config lib;};
   ingestionLocations = [
     "/api/v1/overland/"
     "/api/v1/owntracks/"
@@ -36,7 +35,7 @@ in {
   };
 
   sops.templates.dawarich-smtp-env = {
-    content = smtpEnv {
+    content = smtp.envTemplate {
       from = "SMTP_FROM";
       username = "SMTP_USERNAME";
     };

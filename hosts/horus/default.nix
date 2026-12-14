@@ -11,7 +11,6 @@
     ../common/optional/nginx.nix
     ../common/optional/sso-gate-client.nix
     ../common/optional/smtp.nix
-    ../common/optional/smtp-account.nix
     ./actualbudget.nix
     ./calibre-server.nix
     ./grocy.nix

@@ -20,7 +20,6 @@
     ../common/optional/nfs.nix
     ../common/optional/nginx.nix
     ../common/optional/smtp.nix
-    ../common/optional/smtp-account.nix
     ../common/optional/podman.nix
     ../common/optional/postgresql.nix
     ../common/optional/stash.nix
