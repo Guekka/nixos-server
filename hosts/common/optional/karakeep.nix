@@ -5,6 +5,7 @@
 }: let
   port = 42428;
   dataDir = "/var/lib/karakeep";
+  smtp = config.services.smtp;
   client = (import ../oidc-clients.nix config.site.domain).karakeep;
 in {
   services.karakeep = {
@@ -20,13 +21,32 @@ in {
       OAUTH_CLIENT_ID = "karakeep";
       OAUTH_PROVIDER_NAME = "Kanidm";
     };
-    environmentFile = config.sops.secrets.karakeep-env.path;
+    environmentFile = config.sops.templates.karakeep-runtime-env.path;
   };
 
   # Command to upgrade meilisearch DB
   # systemd.services.meilisearch.serviceConfig.ExecStart = lib.mkForce "${lib.getExe pkgs.meilisearch} --config-file-path \${RUNTIME_DIRECTORY}/config.toml --experimental-dumpless-upgrade";
 
   sops.secrets.karakeep-env.sopsFile = ../secrets.yaml;
+
+  # Karakeep accepts one environment file, so preserve its existing secrets
+  # and append the shared SMTP settings in a SOPS-rendered runtime file.
+  sops.templates.karakeep-runtime-env = {
+    content = ''
+      ${config.sops.placeholder.karakeep-env}
+      ${smtp.envTemplate {
+        host = "SMTP_HOST";
+        port = "SMTP_PORT";
+        secure = "SMTP_SECURE";
+        username = "SMTP_USER";
+        password = "SMTP_PASSWORD";
+        from = "SMTP_FROM";
+      }}
+    '';
+    owner = "root";
+    group = "root";
+    mode = "0400";
+  };
 
   my.services.karakeep = {
     inherit (client) subdomain;

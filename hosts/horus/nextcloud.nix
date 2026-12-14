@@ -4,6 +4,7 @@
   ...
 }: let
   appDir = "/var/lib/nextcloud";
+  smtp = config.services.smtp;
   webdavLocations = [
     "/remote.php/dav"
     "/remote.php/webdav"
@@ -34,11 +35,42 @@ in {
       dbname = "nextcloud";
     };
 
+    secrets = {
+      mail_smtpname = smtp.usernameFile;
+      mail_smtppassword = smtp.passwordFile;
+      mail_from_address = smtp.fromAddressLocalFile;
+      mail_domain = smtp.fromAddressDomainFile;
+    };
+
     settings = {
       # Further forces Nextcloud to use HTTPS
       overwriteProtocol = "https";
+
+      mail_smtpmode = "smtp";
+      mail_smtphost = smtp.host;
+      mail_smtpport = smtp.port;
+      mail_smtpsecure =
+        if smtp.secure
+        then "ssl"
+        else "";
+      mail_smtpauth = true;
     };
   };
+
+  systemd.services = {
+    nextcloud-setup = {
+      requires = ["sops-install-secrets.service" "postgresql.service"];
+      after = ["sops-install-secrets.service" "postgresql.service"];
+    };
+
+    phpfpm-nextcloud = {
+      requires = ["sops-install-secrets.service"];
+      after = ["sops-install-secrets.service"];
+    };
+  };
+
+  sops.secrets.smtp-from-local.restartUnits = ["phpfpm-nextcloud.service"];
+  sops.secrets.smtp-from-domain.restartUnits = ["phpfpm-nextcloud.service"];
 
   # Kept available for manual `nextcloud-occ` admin setup; the NixOS module no
   # longer bootstraps this account during installation.
@@ -61,12 +93,6 @@ in {
 
   # Give access to paperless files for external storage
   users.users.nextcloud.extraGroups = ["paperless"];
-
-  # Ensure that postgres is running before running the setup
-  systemd.services."nextcloud-setup" = {
-    requires = ["postgresql.service"];
-    after = ["postgresql.service"];
-  };
 
   my.services.nextcloud = {
     hostname = config.services.nextcloud.hostName;

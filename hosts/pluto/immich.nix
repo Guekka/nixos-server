@@ -10,6 +10,7 @@ in {
     "kanidm.service"
     "immich-server.service"
   ];
+  sops.templates.smtp-from-address.restartUnits = ["immich-server.service"];
 
   my.services.immich = {
     user = "immich";
@@ -252,8 +253,8 @@ in {
     };
     settings.notifications.smtp = {
       enabled = true;
-      from._secret = config.sops.secrets.smtp-from.path;
-      replyTo._secret = config.sops.secrets.smtp-reply-to.path;
+      from._secret = config.services.smtp.fromAddressFile;
+      replyTo._secret = config.services.smtp.replyToAddressFile;
       transport = {
         inherit (config.services.smtp) host port secure ignoreCert;
         username._secret = config.services.smtp.usernameFile;

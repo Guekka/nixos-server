@@ -1,6 +1,9 @@
-{config, ...}: {
+{config, ...}: let
+  smtp = config.services.smtp;
+in {
   services.wiki-js = {
     enable = true;
+    environmentFile = config.sops.templates.wiki-js-smtp-env.path;
     settings = {
       port = 3897;
       db = {
@@ -8,7 +11,30 @@
         user = "wiki-js";
         type = "postgres";
       };
+      mail = {
+        enabled = true;
+        host = "$(SMTP_HOST)";
+        inherit (smtp) port secure;
+        auth = {
+          user = "$(SMTP_USERNAME)";
+          pass = "$(SMTP_PASSWORD)";
+        };
+        senderName = "Wiki.js";
+        senderEmail = "$(SMTP_FROM)";
+      };
     };
+  };
+
+  sops.templates.wiki-js-smtp-env = {
+    content = smtp.envTemplate {
+      host = "SMTP_HOST";
+      username = "SMTP_USERNAME";
+      password = "SMTP_PASSWORD";
+      from = "SMTP_FROM";
+    };
+    owner = "root";
+    group = "root";
+    mode = "0400";
   };
 
   my.services.wikiJs = {

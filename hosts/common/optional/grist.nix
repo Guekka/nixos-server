@@ -1,8 +1,37 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   dataDir = "/var/lib/grist";
   port = 8484;
   domain = "grist.${config.site.domain}";
+  smtp = config.services.smtp;
+  inherit (config.sops.templates.grist-smtp-env) path;
+  # Grist expects JSON strings here, so these credentials must remain JSON-safe.
+  transportConfig =
+    "{\"host\":\"${smtp.host}\",\"port\":${toString smtp.port},\"secure\":${lib.boolToString smtp.secure},\"auth\":{\"user\":\"${config.sops.placeholder.smtp-username}\",\"pass\":\"${config.sops.placeholder.smtp-password}\"}"
+    + lib.optionalString (smtp.startTls && !smtp.secure) ",\"requireTLS\":true"
+    + lib.optionalString smtp.ignoreCert ",\"tls\":{\"rejectUnauthorized\":false}"
+    + "}";
+  fromAddress = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
+  smtpEnv = ''
+    GRIST_NODEMAILER_CONFIG=${transportConfig}
+    GRIST_NODEMAILER_SENDER={"email":"${fromAddress}"}
+  '';
 in {
+  sops.templates.grist-smtp-env = {
+    content = smtpEnv;
+    inherit (smtp) group;
+    mode = "0440";
+    restartUnits = ["podman-grist.service"];
+  };
+
+  systemd.services.podman-grist = {
+    requires = ["sops-install-secrets.service"];
+    after = ["sops-install-secrets.service"];
+  };
+
   virtualisation.oci-containers.containers.grist = {
     # No services.grist NixOS module exists yet
     image = "gristlabs/grist:1.7.19";
@@ -11,12 +40,12 @@ in {
     volumes = [
       "${dataDir}:/persist"
     ];
+    environmentFiles = [path];
     environment = {
       TZ = config.time.timeZone;
       APP_ROOT_URL = "https://${domain}";
-      # Native OIDC requires Grist's full edition and an activation key. The
-      # community edition uses a trusted Nginx header, so Grist must stay behind
-      # this proxy and does not provide app-native OIDC for other clients.
+      # Keep the existing trusted-header authentication path; SMTP is configured
+      # independently through Grist's documented Nodemailer environment settings.
       GRIST_FORWARD_AUTH_HEADER = "X-Email";
     };
   };

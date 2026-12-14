@@ -1,12 +1,35 @@
-{config, ...}: {
+{config, ...}: let
+  smtp = config.services.smtp;
+in {
   services.plausible = {
     enable = true;
+
+    mail.smtp = {
+      hostAddr = smtp.host;
+      hostPort = smtp.port;
+      enableSSL = smtp.secure;
+      inherit (smtp) passwordFile;
+    };
 
     server = {
       baseUrl = "https://plausible.${config.site.domain}";
       port = 4004;
       secretKeybaseFile = config.sops.secrets.plausibleKey.path;
     };
+  };
+
+  systemd.services.plausible.serviceConfig.EnvironmentFile = [
+    config.sops.templates.plausible-smtp-env.path
+  ];
+
+  sops.templates.plausible-smtp-env = {
+    content = smtp.envTemplate {
+      from = "MAILER_EMAIL";
+      username = "SMTP_USER_NAME";
+    };
+    owner = "root";
+    group = "root";
+    mode = "0400";
   };
 
   my.services.plausible = {

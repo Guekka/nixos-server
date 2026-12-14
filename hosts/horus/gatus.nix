@@ -49,11 +49,11 @@ in {
   };
 
   sops.templates.gatus-alerts = {
-    content = ''
-      GATUS_SMTP_FROM=${config.sops.placeholder.smtp-from}
-      GATUS_SMTP_USERNAME=${config.sops.placeholder.smtp-username}
-      GATUS_SMTP_PASSWORD=${config.sops.placeholder.smtp-password}
-    '';
+    content = config.services.smtp.envTemplate {
+      from = "GATUS_SMTP_FROM";
+      username = "GATUS_SMTP_USERNAME";
+      password = "GATUS_SMTP_PASSWORD";
+    };
     owner = "root";
     group = "root";
     mode = "0400";

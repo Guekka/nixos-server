@@ -82,7 +82,7 @@ in {
       PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS = true;
       PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP = "paperless_admins";
     };
-    environmentFile = config.sops.templates.paperless-oidc-env.path;
+    environmentFile = config.sops.templates.paperless-env.path;
     inherit port;
     passwordFile = config.sops.secrets.paperless.path;
   };
@@ -90,9 +90,18 @@ in {
   sops.secrets.paperless.sopsFile = ./secrets.yaml;
 
   sops.templates = {
-    paperless-oidc-env = {
+    paperless-env = {
       content = ''
         PAPERLESS_SOCIALACCOUNT_PROVIDERS='${builtins.toJSON oidcProviderConfig}'
+        ${config.services.smtp.envTemplate {
+          host = "PAPERLESS_EMAIL_HOST";
+          port = "PAPERLESS_EMAIL_PORT";
+          username = "PAPERLESS_EMAIL_HOST_USER";
+          password = "PAPERLESS_EMAIL_HOST_PASSWORD";
+          from = "PAPERLESS_EMAIL_FROM";
+          startTls = "PAPERLESS_EMAIL_USE_TLS";
+          secure = "PAPERLESS_EMAIL_USE_SSL";
+        }}
       '';
       owner = "paperless";
       group = "paperless";
@@ -108,10 +117,10 @@ in {
   };
 
   systemd.services = {
-    paperless-web.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
-    paperless-task-queue.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
-    paperless-scheduler.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
-    paperless-consumer.restartTriggers = [config.sops.templates.paperless-oidc-env.file];
+    paperless-web.restartTriggers = [config.sops.templates.paperless-env.file];
+    paperless-task-queue.restartTriggers = [config.sops.templates.paperless-env.file];
+    paperless-scheduler.restartTriggers = [config.sops.templates.paperless-env.file];
+    paperless-consumer.restartTriggers = [config.sops.templates.paperless-env.file];
   };
 
   systemd.tmpfiles.rules = [
