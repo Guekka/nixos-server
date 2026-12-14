@@ -10,7 +10,7 @@
       port = toString smtp.port;
       username = config.sops.placeholder.smtp-username;
       password = config.sops.placeholder.smtp-password;
-      from = config.sops.placeholder.smtp-from;
+      from = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
       replyTo = config.sops.placeholder.smtp-reply-to;
       secure = lib.boolToString smtp.secure;
       startTls = lib.boolToString smtp.startTls;
@@ -19,6 +19,19 @@
   in
     lib.concatStringsSep "\n" (lib.mapAttrsToList (name: envVar: "${envVar}=${values.${name}}") names)
     + "\n";
+
+  renderGristEnvTemplate = let
+    smtp = config.services.smtp;
+    transportConfig =
+      "{\"host\":\"${smtp.host}\",\"port\":${toString smtp.port},\"secure\":${lib.boolToString smtp.secure},\"auth\":{\"user\":\"${config.sops.placeholder.smtp-username}\",\"pass\":\"${config.sops.placeholder.smtp-password}\"}"
+      + lib.optionalString (smtp.startTls && !smtp.secure) ",\"requireTLS\":true"
+      + lib.optionalString smtp.ignoreCert ",\"tls\":{\"rejectUnauthorized\":false}"
+      + "}";
+    fromAddress = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
+  in ''
+    GRIST_NODEMAILER_CONFIG=${transportConfig}
+    GRIST_NODEMAILER_SENDER={"email":"${fromAddress}"}
+  '';
 in {
   options.services.smtp = {
     host = lib.mkOption {
@@ -63,8 +76,20 @@ in {
 
     fromAddressFile = lib.mkOption {
       type = lib.types.str;
-      default = config.sops.secrets.smtp-from.path;
-      description = "Path to the shared, SOPS-managed SMTP From address.";
+      default = config.sops.templates.smtp-from-address.path;
+      description = "Path to the shared, SOPS-rendered SMTP From address.";
+    };
+
+    fromAddressLocalFile = lib.mkOption {
+      type = lib.types.str;
+      default = config.sops.secrets.smtp-from-local.path;
+      description = "Path to the local part of the shared, SOPS-managed SMTP From address.";
+    };
+
+    fromAddressDomainFile = lib.mkOption {
+      type = lib.types.str;
+      default = config.sops.secrets.smtp-from-domain.path;
+      description = "Path to the domain part of the shared, SOPS-managed SMTP From address.";
     };
 
     replyToAddressFile = lib.mkOption {
@@ -78,6 +103,13 @@ in {
       default = renderEnvTemplate;
       readOnly = true;
       description = "Render app-specific environment variable names from shared SMTP settings and SOPS secrets.";
+    };
+
+    gristEnvTemplate = lib.mkOption {
+      type = lib.types.lines;
+      default = renderGristEnvTemplate;
+      readOnly = true;
+      description = "Render Grist's Nodemailer JSON environment from shared SMTP settings and SOPS secrets.";
     };
 
     group = lib.mkOption {
@@ -114,9 +146,18 @@ in {
         mode = "0440";
       };
 
-      smtp-from = {
+      smtp-from-local = {
         sopsFile = ../secrets.yaml;
-        key = "smtp-from";
+        key = "smtp-from-local";
+        owner = "root";
+        group = config.services.smtp.group;
+        mode = "0440";
+      };
+
+      smtp-from-domain = {
+        sopsFile = ../secrets.yaml;
+        key = "smtp-from-domain";
+        owner = "root";
         group = config.services.smtp.group;
         mode = "0440";
       };
@@ -127,6 +168,12 @@ in {
         group = config.services.smtp.group;
         mode = "0440";
       };
+    };
+
+    sops.templates.smtp-from-address = {
+      content = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
+      group = config.services.smtp.group;
+      mode = "0440";
     };
   };
 }

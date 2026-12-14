@@ -10,6 +10,7 @@ in {
     "kanidm.service"
     "immich-server.service"
   ];
+  sops.templates.smtp-from-address.restartUnits = ["immich-server.service"];
 
   my.services.immich = {
     user = "immich";
