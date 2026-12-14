@@ -1,12 +1,27 @@
-{config, ...}: let
+{
+  config,
+  lib,
+  ...
+}: let
   dataDir = "/var/lib/grist";
   port = 8484;
   domain = "grist.${config.site.domain}";
   smtp = config.services.smtp;
   inherit (config.sops.templates.grist-smtp-env) path;
+  # Grist expects JSON strings here, so these credentials must remain JSON-safe.
+  transportConfig =
+    "{\"host\":\"${smtp.host}\",\"port\":${toString smtp.port},\"secure\":${lib.boolToString smtp.secure},\"auth\":{\"user\":\"${config.sops.placeholder.smtp-username}\",\"pass\":\"${config.sops.placeholder.smtp-password}\"}"
+    + lib.optionalString (smtp.startTls && !smtp.secure) ",\"requireTLS\":true"
+    + lib.optionalString smtp.ignoreCert ",\"tls\":{\"rejectUnauthorized\":false}"
+    + "}";
+  fromAddress = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
+  smtpEnv = ''
+    GRIST_NODEMAILER_CONFIG=${transportConfig}
+    GRIST_NODEMAILER_SENDER={"email":"${fromAddress}"}
+  '';
 in {
   sops.templates.grist-smtp-env = {
-    content = smtp.gristEnvTemplate;
+    content = smtpEnv;
     inherit (smtp) group;
     mode = "0440";
     restartUnits = ["podman-grist.service"];

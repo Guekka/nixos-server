@@ -19,19 +19,6 @@
   in
     lib.concatStringsSep "\n" (lib.mapAttrsToList (name: envVar: "${envVar}=${values.${name}}") names)
     + "\n";
-
-  renderGristEnvTemplate = let
-    smtp = config.services.smtp;
-    transportConfig =
-      "{\"host\":\"${smtp.host}\",\"port\":${toString smtp.port},\"secure\":${lib.boolToString smtp.secure},\"auth\":{\"user\":\"${config.sops.placeholder.smtp-username}\",\"pass\":\"${config.sops.placeholder.smtp-password}\"}"
-      + lib.optionalString (smtp.startTls && !smtp.secure) ",\"requireTLS\":true"
-      + lib.optionalString smtp.ignoreCert ",\"tls\":{\"rejectUnauthorized\":false}"
-      + "}";
-    fromAddress = "${config.sops.placeholder.smtp-from-local}@${config.sops.placeholder.smtp-from-domain}";
-  in ''
-    GRIST_NODEMAILER_CONFIG=${transportConfig}
-    GRIST_NODEMAILER_SENDER={"email":"${fromAddress}"}
-  '';
 in {
   options.services.smtp = {
     host = lib.mkOption {
@@ -103,13 +90,6 @@ in {
       default = renderEnvTemplate;
       readOnly = true;
       description = "Render app-specific environment variable names from shared SMTP settings and SOPS secrets.";
-    };
-
-    gristEnvTemplate = lib.mkOption {
-      type = lib.types.lines;
-      default = renderGristEnvTemplate;
-      readOnly = true;
-      description = "Render Grist's Nodemailer JSON environment from shared SMTP settings and SOPS secrets.";
     };
 
     group = lib.mkOption {
